@@ -367,7 +367,21 @@ async function submit(again = false) {
 <style scoped lang="scss">
 .simple-task-create {
 	min-inline-size: 0;
- text-align: start;
+	padding: 1.25rem;
+	border-radius: $radius-large;
+	background: var(--white);
+	color: var(--text);
+	text-align: start;
+
+	.title,
+	.label {
+		color: var(--grey-900);
+	}
+
+	@media screen and (max-width: $tablet) {
+		padding: .25rem 1rem 1rem;
+		border-radius: 0;
+	}
 
 	fieldset {
 		border: 0;
