@@ -63,6 +63,8 @@
 					/>
 				</Modal>
 
+				<FloatingTaskAdd :blocked="typeof currentModal !== 'undefined' || baseStore.quickActionsActive || baseStore.keyboardShortcutsActive" />
+
 				<BaseButton
 					v-shortcut="SHORTCUTS.showKeyboardShortcuts"
 					class="keyboard-shortcuts-button d-print-none"
@@ -84,6 +86,7 @@ import {SHORTCUTS} from '@/constants/shortcuts'
 import Navigation from '@/components/home/Navigation.vue'
 import QuickActions from '@/components/quick-actions/QuickActions.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import FloatingTaskAdd from '@/components/tasks/FloatingTaskAdd.vue'
 
 import {useBaseStore} from '@/stores/base'
 

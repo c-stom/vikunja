@@ -237,7 +237,7 @@ func (rel *TaskRelation) lockTasks(s *xorm.Session, a web.Auth) error {
 			return err
 		}
 		db.Forget(s, taskMemoKey(taskID))
-		can, _, err := (&Project{ID: task.ProjectID}).CanRead(s, a)
+		can, err := task.canReadVisibility(s, a)
 		if err != nil {
 			return err
 		}

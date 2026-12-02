@@ -92,7 +92,7 @@ func labelVisibleCond(s *xorm.Session, a web.Auth) (builder.Cond, error) {
 
 	// Must include projects inherited via a shared parent, otherwise users can
 	// remove but not re-add labels on tasks in child projects.
-	accessibleProjects, err := accessibleProjectIDsCond(s, a, "tasks.project_id")
+	accessibleProjects, err := readableTasksCond(s, a)
 	if err != nil {
 		return nil, err
 	}
@@ -166,6 +166,12 @@ func (l *Label) canMutateLabel(s *xorm.Session, a web.Auth) (bool, error) {
 		return false, err
 	}
 	for _, task := range tasks {
+		if task.Restricted {
+			can, err := task.canReadVisibility(s, a)
+			if err != nil || !can {
+				return false, err
+			}
+		}
 		_, permission, err := (&Project{ID: task.ProjectID}).CanRead(s, a)
 		if err != nil {
 			if IsErrProjectDoesNotExist(err) || IsErrProjectIsInTrash(err) {

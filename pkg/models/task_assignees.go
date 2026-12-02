@@ -159,6 +159,11 @@ func (t *Task) updateTaskAssignees(s *xorm.Session, assignees []*user.User, doer
 		}
 	}
 
+	for _, assignee := range assignees {
+		if err := t.grantAssigneeVisibility(s, assignee.ID); err != nil {
+			return err
+		}
+	}
 	t.setTaskAssignees(assignees)
 
 	err = updateProjectLastUpdated(s, &Project{ID: t.ProjectID})
@@ -263,6 +268,14 @@ func (la *TaskAssginee) Create(s *xorm.Session, a web.Auth) (err error) {
 }
 
 func (t *Task) addNewAssigneeByID(s *xorm.Session, newAssigneeID int64, project *Project, auth web.Auth) (err error) {
+	stored, err := GetTaskByIDSimple(s, t.ID)
+	if err != nil {
+		return err
+	}
+	t.Restricted = stored.Restricted
+	if err := t.grantAssigneeVisibility(s, newAssigneeID); err != nil {
+		return err
+	}
 	// Check if the user exists and has access to the project
 	newAssignee, err := user.GetUserByID(s, newAssigneeID)
 	if err != nil {

@@ -26,6 +26,7 @@ import (
 	"code.vikunja.io/api/pkg/db"
 	"code.vikunja.io/api/pkg/models"
 	"code.vikunja.io/api/pkg/modules/humabridge"
+	"code.vikunja.io/api/pkg/user"
 	"code.vikunja.io/api/pkg/web"
 	"code.vikunja.io/api/pkg/web/handler"
 
@@ -256,16 +257,30 @@ func tasksReadByIndex(ctx context.Context, in *struct {
 	}, nil
 }
 
+// The create contract accepts IDs for responsibility in the same transaction as
+// the task and its audience. The task read model's assignees stay read-only.
+type taskCreateAssignee struct {
+	ID int64 `json:"id" minimum:"1" doc:"The id of a user who already has access to the project."`
+}
+type taskCreateBody struct {
+	models.Task
+	Assignees []taskCreateAssignee `json:"assignees" doc:"People responsible for this task, given by id. Restricted tasks grant these people access atomically."`
+}
+
 func tasksCreate(ctx context.Context, in *struct {
 	Project int64  `path:"project" doc:"The numeric id of the project to create the task in."`
 	Format  string `query:"format" enum:"html,markdown" doc:"How rich-text fields are exchanged. See the API description."`
-	Body    models.Task
+	Body    taskCreateBody
 }) (*singleBody[models.Task], error) {
 	a, err := authFromCtx(ctx)
 	if err != nil {
 		return nil, err
 	}
-	task := &in.Body
+	task := &in.Body.Task
+	task.Assignees = nil
+	for _, assignee := range in.Body.Assignees {
+		task.Assignees = append(task.Assignees, &user.User{ID: assignee.ID})
+	}
 	task.ProjectID = in.Project // URL wins over body
 	if err := convertToHTML(ctx, &task.Description); err != nil {
 		return nil, translateDomainError(err)

@@ -46,6 +46,8 @@ func GetTables() []interface{} {
 		&Project{},
 		&ProjectAncestor{},
 		&Task{},
+		&TaskVisibilityUser{},
+		&TaskVisibilityTeam{},
 		&ProjectTaskCounter{},
 		&TaskIndexAlias{},
 		&Team{},

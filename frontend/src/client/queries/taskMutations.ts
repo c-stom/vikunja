@@ -16,6 +16,7 @@ import {
 	taskBucketUpdate,
 	type Task,
 	type TaskWritable,
+	type TaskCreateBodyWritable,
 	type User,
 	type Label,
 	type TaskRelationWritable,
@@ -40,7 +41,9 @@ import {getCachedProject, projectKeys} from './projects'
 import {invalidateAfterTrashChange} from './trash'
 import {colorFromHex} from '@/helpers/color/colorFromHex'
 import {getDefaultBucketId, moveTaskToBucket} from '@/helpers/task'
-import {translatedError} from '@/message'
+import {taskVisibilityKeys} from './taskVisibility'
+import {translatedError, success, type Action} from '@/message'
+import {i18n} from '@/i18n'
 
 const API_ZERO_DATE = '0001-01-01T00:00:00Z'
 
@@ -146,14 +149,44 @@ function cachedViewBuckets(client: QueryClient, project: number, view: number) {
 	return board?.buckets ?? client.getQueryData<Bucket[]>(bucketKeys.list(project, view))
 }
 
-export function createTaskMutationOptions() {
+export type CreateTaskOptions = {
+	atomicAssignees?: boolean
+	format?: 'markdown'
+	toastError?: boolean
+	successActions?: (task: Task) => Action[]
+}
+
+export function taskCreateBody(task: Task, atomicAssignees = false): TaskCreateBodyWritable {
+	const body: TaskCreateBodyWritable = taskWriteBody(task)
+	if (task.visibility !== undefined) {
+		body.visibility = {
+			restricted: task.visibility.restricted,
+			user_ids: task.visibility.user_ids,
+			team_ids: task.visibility.team_ids,
+		}
+	}
+	// Quick Add still assigns through its existing follow-up flow.
+	if (atomicAssignees && task.assignees !== undefined) {
+		body.assignees = (task.assignees ?? []).flatMap(user => user.id === undefined ? [] : [{id: user.id}])
+	}
+	return body
+}
+
+export function createTaskMutationOptions(options: CreateTaskOptions = {}) {
 	return contextMutationOptions({
 		mutationFn: async (task: Task & Required<Pick<Task, 'project_id'>>) => (await tasksCreate({
 			path: {project: task.project_id},
-			body: taskWriteBody(task),
+			body: taskCreateBody(task, options.atomicAssignees),
+			...(options.format ? {query: {format: options.format}} : {}),
 		})).data,
-		onSuccess: (task, _input, client) => insertTaskIntoBoards(client, task),
+		onSuccess: (task, _input, client) => {
+			insertTaskIntoBoards(client, task)
+			if (options.successActions) {
+				success({message: i18n.global.t('task.simpleCreate.created')}, options.successActions(task))
+			}
+		},
 		onSettled: (_task, client) => invalidateTaskMembership(client, undefined, 'active'),
+		toastError: () => options.toastError ?? true,
 	})
 }
 
@@ -269,7 +302,10 @@ export function addTaskAssigneeMutationOptions() {
 			...task,
 			assignees: [...task.assignees.filter(item => item.id !== user.id), user],
 		})),
-		onSettled: ({taskId}, client) => invalidateTaskMembership(client, taskId),
+		onSettled: ({taskId}, client) => Promise.all([
+			invalidateTaskMembership(client, taskId),
+			client.invalidateQueries({queryKey: taskVisibilityKeys.detail(taskId), exact: true}),
+		]),
 	})
 }
 export function removeTaskAssigneeMutationOptions() {
@@ -281,7 +317,10 @@ export function removeTaskAssigneeMutationOptions() {
 			...task,
 			assignees: task.assignees.filter(item => item.id !== user.id),
 		})),
-		onSettled: ({taskId}, client) => invalidateTaskMembership(client, taskId),
+		onSettled: ({taskId}, client) => Promise.all([
+			invalidateTaskMembership(client, taskId),
+			client.invalidateQueries({queryKey: taskVisibilityKeys.detail(taskId), exact: true}),
+		]),
 	})
 }
 
@@ -425,8 +464,8 @@ export function moveTaskMutationOptions() {
 	})
 }
 
-export function useCreateTaskMutation() {
-	return useMutation(createTaskMutationOptions())
+export function useCreateTaskMutation(options: CreateTaskOptions = {}) {
+	return useMutation(createTaskMutationOptions(options))
 }
 
 export function useUpdateTaskMutation(optimistic = false) {

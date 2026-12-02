@@ -295,6 +295,18 @@
 						</Dropdown>
 					</div>
 
+					<TaskAudience
+						v-if="task.id"
+						:key="`${task.id}-${task.project_id}`"
+						:task-id="task.id"
+						:project-id="task.project_id"
+						:restricted="task.restricted ?? false"
+						:can-manage="canManageAudience"
+						:assignees="task.assignees ?? []"
+						:disabled="taskBusy"
+						@saving="audienceSaving = $event"
+					/>
+
 					<dl
 						v-if="canWrite || canParticipate || hasAnyProperty"
 						class="property-list"
@@ -312,6 +324,7 @@
 								v-model="task.assignees"
 								:project-id="task.project_id"
 								:task-id="task.id"
+								:disabled="audienceSaving"
 							/>
 							<AssigneeList
 								v-else
@@ -555,6 +568,8 @@ import CreatedUpdated from '@/components/tasks/partials/CreatedUpdated.vue'
 import Datepicker from '@/components/input/Datepicker.vue'
 import Description from '@/components/tasks/partials/Description.vue'
 import EditAssignees from '@/components/tasks/partials/EditAssignees.vue'
+import TaskAudience from '@/components/tasks/partials/TaskAudience.vue'
+import {PERMISSIONS} from '@/constants/permissions'
 import EditLabels from '@/components/tasks/partials/EditLabels.vue'
 import Heading from '@/components/tasks/partials/Heading.vue'
 import ProjectSearch from '@/components/tasks/partials/ProjectSearch.vue'
@@ -627,7 +642,8 @@ const favoriteTask = useFavoriteTaskMutation()
 const duplicateTask = useDuplicateTaskMutation()
 const markTaskRead = useMarkTaskReadMutation()
 const subscriptionMutation = useSetTaskSubscriptionMutation()
-const taskMutating = computed(() => [
+const audienceSaving = ref(false)
+const taskMutating = computed(() => audienceSaving.value || [
 	updateTask,
 	deleteTaskMutation,
 	favoriteTask,
@@ -774,6 +790,8 @@ const projectRoute = computed(() => ({
 	params: {projectId: task.value.project_id},
 	hash: route.hash,
 }))
+
+const canManageAudience = computed(() => !authStore.isLinkShareAuth && taskQuery.task.value?.max_permission === PERMISSIONS.ADMIN && !project.value?.is_archived)
 
 const canWrite = computed(() => taskAllows(task.value, 'edit'))
 const canStatus = computed(() => taskAllows(task.value, 'status'))

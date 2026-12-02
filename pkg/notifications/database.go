@@ -29,6 +29,7 @@ import (
 
 // DatabaseNotification represents a notification that was saved to the database
 type DatabaseNotification struct {
+	TaskID int64 `xorm:"bigint index not null default 0" json:"-"`
 	// The unique, numeric id of this notification.
 	ID int64 `xorm:"bigint autoincr not null unique pk" json:"id" param:"notificationid" readOnly:"true" doc:"The unique, numeric id of this notification."`
 

@@ -187,6 +187,12 @@ func (u *User) ShouldNotify(notification notifications.Notification, sessions ..
 	if err != nil {
 		return false, err
 	}
+	if restricted, ok := notification.(interface {
+		CanNotify(*xorm.Session, int64) (bool, error)
+	}); ok {
+		return restricted.CanNotify(s, u.ID)
+	}
+
 	return true, nil
 }
 

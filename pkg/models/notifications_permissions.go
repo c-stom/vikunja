@@ -18,6 +18,7 @@ package models
 
 import (
 	"code.vikunja.io/api/pkg/notifications"
+	"code.vikunja.io/api/pkg/user"
 	"code.vikunja.io/api/pkg/web"
 
 	"xorm.io/builder"
@@ -71,17 +72,25 @@ func NotificationProjectFilter(s *xorm.Session, a web.Auth) (builder.Cond, error
 		return nil, err
 	}
 
+	visibleTasks, err := readableTasksCond(s, a)
+	if err != nil {
+		return nil, err
+	}
+	taskFilter := builder.Or(builder.Eq{"notifications.task_id": 0}, builder.In("notifications.task_id", builder.Select("tasks.id").From("tasks").Where(visibleTasks)))
 	// The unresolved sentinel is negative, so it matches neither arm.
-	return builder.Or(
+	return builder.And(taskFilter, builder.Or(
 		builder.Eq{"project_id": 0},
 		accessible,
-	), nil
+	)), nil
 }
 
 // CanReadNotification is NotificationProjectFilter for a single loaded row.
 func CanReadNotification(s *xorm.Session, a web.Auth, dbn *notifications.DatabaseNotification) (bool, error) {
 	if isLinkShare(a) {
 		return false, nil
+	}
+	if dbn.TaskID != 0 {
+		return canNotifyTask(s, dbn.TaskID, a.GetID())
 	}
 	if dbn.ProjectID == 0 {
 		return true, nil
@@ -109,4 +118,58 @@ func CanReadNotification(s *xorm.Session, a web.Auth, dbn *notifications.Databas
 func isLinkShare(a web.Auth) bool {
 	_, is := a.(*LinkSharing)
 	return is
+}
+
+// TaskID and CanNotify let storage and delivery apply the current task policy.
+func notificationTaskID(t *Task) int64 {
+	if t == nil {
+		return -1
+	}
+	return t.ID
+}
+func canNotifyTask(s *xorm.Session, id, userID int64) (bool, error) {
+	if id <= 0 {
+		return false, nil
+	}
+	task := &Task{ID: id}
+	return task.canReadVisibility(s, &user.User{ID: userID})
+}
+func (n *ReminderDueNotification) TaskID() int64 { return notificationTaskID(n.Task) }
+func (n *ReminderDueNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, n.TaskID(), userID)
+}
+func (n *TaskCommentNotification) TaskID() int64 { return notificationTaskID(n.Task) }
+func (n *TaskCommentNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, n.TaskID(), userID)
+}
+func (n *TaskAssignedNotification) TaskID() int64 { return notificationTaskID(n.Task) }
+func (n *TaskAssignedNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, n.TaskID(), userID)
+}
+func (n *TaskDeletedNotification) TaskID() int64 { return notificationTaskID(n.Task) }
+func (n *TaskDeletedNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, n.TaskID(), userID)
+}
+func (n *TaskCreatedNotification) TaskID() int64 { return notificationTaskID(n.Task) }
+func (n *TaskCreatedNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, n.TaskID(), userID)
+}
+func (n *UserMentionedInTaskNotification) TaskID() int64 { return notificationTaskID(n.Task) }
+func (n *UserMentionedInTaskNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, n.TaskID(), userID)
+}
+
+func (n *UndoneTaskOverdueNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	return canNotifyTask(s, notificationTaskID(n.Task), userID)
+}
+func (n *UndoneTasksOverdueNotification) CanNotify(s *xorm.Session, userID int64) (bool, error) {
+	for _, group := range []map[int64]*Task{n.Assigned, n.Followed} {
+		for id := range group {
+			can, err := canNotifyTask(s, id, userID)
+			if err != nil || !can {
+				return can, err
+			}
+		}
+	}
+	return true, nil
 }

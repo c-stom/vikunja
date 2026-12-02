@@ -319,7 +319,7 @@ func GetSubscriptionsForDeletedTask(s *xorm.Session, task *Task) (subscriptions 
 		return nil, err
 	}
 
-	filtered, err := filterSubscriptionsByProjectPermission(s, subs, map[int64]int64{task.ID: task.ProjectID})
+	filtered, err := filterSubscriptionsByProjectPermission(s, SubscriptionEntityTask, subs, map[int64]int64{task.ID: task.ProjectID})
 	if err != nil {
 		if IsErrProjectDoesNotExist(err) {
 			return nil, nil
@@ -602,12 +602,12 @@ func filterSubscriptionsByReadPermission(s *xorm.Session, entityType Subscriptio
 		}
 	}
 
-	return filterSubscriptionsByProjectPermission(s, subscriptions, projectIDForEntity)
+	return filterSubscriptionsByProjectPermission(s, entityType, subscriptions, projectIDForEntity)
 }
 
 // filterSubscriptionsByProjectPermission drops subscribers who can no longer read
 // the project each entity belongs to.
-func filterSubscriptionsByProjectPermission(s *xorm.Session, subscriptions map[int64][]*SubscriptionWithUser, projectIDForEntity map[int64]int64) (map[int64][]*SubscriptionWithUser, error) {
+func filterSubscriptionsByProjectPermission(s *xorm.Session, entityType SubscriptionEntityType, subscriptions map[int64][]*SubscriptionWithUser, projectIDForEntity map[int64]int64) (map[int64][]*SubscriptionWithUser, error) {
 	subscribers := make(map[int64]*user.User)
 	projectIDs := make([]int64, 0, len(projectIDForEntity))
 	seenProjectID := make(map[int64]bool, len(projectIDForEntity))
@@ -658,6 +658,15 @@ func filterSubscriptionsByProjectPermission(s *xorm.Session, subscriptions map[i
 				continue
 			}
 
+			if entityType == SubscriptionEntityTask {
+				can, err := canNotifyTask(s, entityID, sub.User.ID)
+				if err != nil {
+					return nil, err
+				}
+				if !can {
+					continue
+				}
+			}
 			filtered[entityID] = append(filtered[entityID], sub)
 		}
 	}

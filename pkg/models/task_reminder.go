@@ -141,6 +141,13 @@ func getTaskUsersForTasks(s *xorm.Session, taskIDs []int64, cond builder.Cond) (
 			if !has {
 				continue
 			}
+			can, err := task.canReadVisibility(s, u)
+			if err != nil {
+				return nil, err
+			}
+			if !can {
+				continue
+			}
 			_, isAssignee := assignees[taskID][sub.UserID]
 			taskUsers = append(taskUsers, &taskUser{Task: task, User: u, IsAssignee: isAssignee})
 		}

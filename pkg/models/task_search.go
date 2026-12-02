@@ -413,10 +413,15 @@ func (d *dbTaskSearcher) buildSubtaskRootCondition(opts *taskSearchOptions) (bui
 		))
 	}
 
+	visibility, err := taskAudienceCond(d.s, d.a, "parent_tasks")
+	if err != nil {
+		return nil, err
+	}
 	predicates := []builder.Cond{
 		builder.Expr("task_relations.task_id = tasks.id"),
 		builder.Eq{"task_relations.relation_kind": RelationKindParenttask},
 		taskNotDeletedCond("parent_tasks"),
+		visibility,
 	}
 	if len(scopes) > 0 {
 		predicates = append(predicates, builder.Or(scopes...))
@@ -448,7 +453,7 @@ func (d *dbTaskSearcher) buildSubtaskRootCondition(opts *taskSearchOptions) (bui
 
 // Inaccessible tasks cannot bridge the traversal; seen terminates cycles.
 func (d *dbTaskSearcher) fetchAccessibleSubtasks(rootIDs []int64) ([]*Task, error) {
-	accessible, err := accessibleProjectIDsCond(d.s, d.a, "`tasks`.`project_id`")
+	accessible, err := readableTasksCond(d.s, d.a)
 	if err != nil {
 		return nil, err
 	}
@@ -646,7 +651,11 @@ func (d *dbTaskSearcher) Search(opts *taskSearchOptions) (tasks []*Task, totalCo
 	}
 
 	limit, start := getLimitFromPageIndex(opts.page, opts.perPage)
-	cond := builder.And(builder.Or(projectIDCond, favoritesCond), where, filterCond)
+	visibility, err := taskAudienceCond(d.s, d.a, "tasks")
+	if err != nil {
+		return nil, 0, err
+	}
+	cond := builder.And(builder.Or(projectIDCond, favoritesCond), where, filterCond, visibility)
 
 	// When the favorites arm is still part of the query (Favorites view, or
 	// out-of-scope favorites exist), its shape is unsupported — stay unranked.

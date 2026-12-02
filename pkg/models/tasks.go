@@ -99,6 +99,9 @@ type Task struct {
 	Description string `xorm:"longtext null" json:"description"`
 	// The project this task belongs to.
 	// Must precede done/due_date: xorm orders composite index columns by struct field order.
+	Restricted bool            `xorm:"not null default false" json:"restricted" readOnly:"true" doc:"Whether task access is restricted to its selected audience and project administrators."`
+	Visibility *TaskVisibility `xorm:"-" json:"visibility,omitempty" doc:"Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint."`
+
 	ProjectID int64 `xorm:"bigint INDEX not null unique(tasks_project_index) index(project_done_due_date)" json:"project_id" param:"project" doc:"The id of the project this task belongs to. On create it is taken from the URL; on update, setting it to a different project moves the task (requires write access to the target project)."`
 	// Whether a task is done or not.
 	Done bool `xorm:"INDEX null index(project_done_due_date)" json:"done"`
@@ -580,7 +583,7 @@ func GetTaskSimpleByUUID(s *xorm.Session, uid string) (task *Task, err error) {
 // task whose project the provided auth does not have access to.
 func GetTasksByUIDs(s *xorm.Session, uids []string, a web.Auth) (tasks []*Task, err error) {
 	tasks = []*Task{}
-	accessible, err := accessibleProjectIDsCond(s, a, "`tasks`.`project_id`")
+	accessible, err := readableTasksCond(s, a)
 	if err != nil {
 		return nil, err
 	}
@@ -728,7 +731,7 @@ func addRelatedTasksToTasks(s *xorm.Session, taskIDs []int64, taskMap map[int64]
 		return
 	}
 
-	accessible, err := accessibleProjectIDsCond(s, a, "`tasks`.`project_id`")
+	accessible, err := readableTasksCond(s, a)
 	if err != nil {
 		return err
 	}
@@ -996,8 +999,12 @@ func checkBucketLimit(s *xorm.Session, a web.Auth, t *Task, bucket *Bucket, view
 			return 0, err
 		}
 	} else {
+		visible, err := readableTasksCond(s, a)
+		if err != nil {
+			return 0, err
+		}
 		taskCount, err = s.
-			Where("bucket_id = ?", bucket.ID).
+			Where(builder.And(builder.Eq{"bucket_id": bucket.ID}, builder.In("task_id", builder.Select("tasks.id").From("tasks").Where(builder.And(visible, taskNotDeletedCond("tasks")))))).
 			GroupBy("task_id").
 			Count(&TaskBucket{})
 		if err != nil {
@@ -1095,6 +1102,14 @@ func createTask(s *xorm.Session, t *Task, a web.Auth, updateAssignees bool, setB
 
 // CreateTasksForImport preserves preset indexes across the whole imported batch.
 func CreateTasksForImport(s *xorm.Session, projectID int64, tasks []*Task, a web.Auth) error {
+	// Exported user/team IDs are not portable across instances. Keep imported
+	// private work private to the importer rather than widening it or trusting
+	// unrelated groups with the same numeric IDs on the destination server.
+	for _, task := range tasks {
+		if task.Restricted {
+			task.Visibility = &TaskVisibility{Restricted: true, UserIDs: []int64{a.GetID()}}
+		}
+	}
 	return unwrapBulkCreateError(createTasks(s, projectID, tasks, a, true, true, true))
 }
 
@@ -1218,6 +1233,9 @@ func createTasksInViews(s *xorm.Session, projectID int64, tasks []*Task, a web.A
 	}
 
 	for _, t := range tasks {
+		if err := t.initializeVisibility(s, a, employee); err != nil {
+			return err
+		}
 		t.CreatedByID = createdBy.ID
 
 		// Generate a uuid if we don't already have one
@@ -1248,6 +1266,12 @@ func createTasksInViews(s *xorm.Session, projectID int64, tasks []*Task, a web.A
 
 	for _, t := range tasks {
 		t.CreatedBy = createdBy
+		if t.Visibility != nil {
+			t.Visibility.TaskID = t.ID
+			if err := t.Visibility.store(s); err != nil {
+				return err
+			}
+		}
 
 		// Update the assignees
 		if updateAssignees {
@@ -1453,10 +1477,15 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 		t.ProjectID = ot.ProjectID
 	}
 
+	t.Restricted = ot.Restricted
+	t.Visibility = nil // Audience updates require the dedicated authorization path.
 	if err := t.authorizeTaskChanges(s, a, &ot, fields); err != nil {
 		return err
 	}
 	if t.ProjectID != ot.ProjectID {
+		if ot.Restricted {
+			return InvalidFieldErrorWithMessage([]string{"project_id"}, "Restricted tasks cannot be moved between projects")
+		}
 		if err := t.clearSelfManagement(s); err != nil {
 			return err
 		}
@@ -2498,6 +2527,12 @@ func hardDeleteTask(s *xorm.Session, t *Task) (err error) {
 		return
 	}
 
+	if _, err = s.Where("task_id = ?", t.ID).Delete(&TaskVisibilityUser{}); err != nil {
+		return err
+	}
+	if _, err = s.Where("task_id = ?", t.ID).Delete(&TaskVisibilityTeam{}); err != nil {
+		return err
+	}
 	_, err = s.ID(t.ID).Unscoped().Delete(&Task{})
 	return
 }
@@ -2540,6 +2575,16 @@ func (t *Task) ReadOne(s *xorm.Session, a web.Auth) (err error) {
 	if err != nil {
 		return
 	}
+	if t.Restricted {
+		can, err := t.canReadVisibility(s, a)
+		if err != nil {
+			return err
+		}
+		if !can {
+			return ErrTaskDoesNotExist{ID: t.ID}
+		}
+	}
+
 	taskMap := make(map[int64]*Task, 1)
 	taskMap[t.ID] = t
 

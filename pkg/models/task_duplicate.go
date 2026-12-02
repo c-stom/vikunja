@@ -83,9 +83,25 @@ func (td *TaskDuplicate) Create(s *xorm.Session, doer web.Auth) (err error) {
 		return err
 	}
 
+	if originalTask.Restricted {
+		audience := &TaskVisibility{TaskID: originalTask.ID}
+		// Duplication requires an explicit audience copy. Employee self-managed
+		// tasks can only have their creator as reader in addition to admins.
+		if can, _, err := audience.CanRead(s, doer); err != nil {
+			return err
+		} else if can {
+			if err := audience.ReadOne(s, doer); err != nil {
+				return err
+			}
+			originalTask.Visibility = audience
+		} else {
+			originalTask.Visibility = &TaskVisibility{Restricted: true, UserIDs: []int64{doer.GetID()}}
+		}
+	}
 	// Create the new task
 	newTask := &Task{
 		Title:       originalTask.Title,
+		Visibility:  originalTask.Visibility,
 		Description: originalTask.Description,
 		Done:        false,
 		DueDate:     originalTask.DueDate,

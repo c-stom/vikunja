@@ -371,6 +371,10 @@ func duplicateTasks(s *xorm.Session, doer web.Auth, ld *ProjectDuplicate) (newTa
 	newTaskIDs = make(map[int64]int64, len(tasks))
 	oldTaskIDs := make([]int64, 0, len(tasks))
 	for _, t := range tasks {
+		if t.Restricted {
+			t.Visibility = &TaskVisibility{Restricted: true, UserIDs: []int64{doer.GetID()}}
+		}
+
 		oldTaskIDs = append(oldTaskIDs, t.ID)
 		t.ID = 0
 		t.ProjectID = ld.Project.ID

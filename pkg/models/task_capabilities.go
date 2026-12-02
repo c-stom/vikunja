@@ -46,6 +46,12 @@ const (
 
 func (t *Task) taskCapabilities(s *xorm.Session, a web.Auth) (*TaskCapabilities, error) {
 	c := &TaskCapabilities{}
+	if t.Restricted {
+		can, err := t.canReadVisibility(s, a)
+		if err != nil || !can {
+			return c, err
+		}
+	}
 	p := &Project{ID: t.ProjectID}
 	can, err := p.CanWrite(s, a)
 	if err != nil {
@@ -58,7 +64,7 @@ func (t *Task) taskCapabilities(s *xorm.Session, a web.Auth) (*TaskCapabilities,
 			Delete:      true,
 			Assign:      true,
 			Participate: true,
-			MoveProject: true,
+			MoveProject: !t.Restricted,
 		}, nil
 	}
 	if _, ok := a.(*user.User); !ok {

@@ -48,6 +48,12 @@ func refreshNotificationUsers(s *xorm.Session, dbn *notifications.DatabaseNotifi
 	for _, u := range notificationUsers(typed) {
 		refreshUser(s, u, cache)
 	}
+	// A stored snapshot may contain relations that became private later.
+	// Notification cards need task identity, not embedded relation graphs or audiences.
+	if task := notificationTask(typed); task != nil {
+		task.RelatedTasks = nil
+		task.Visibility = nil
+	}
 	dbn.Notification = typed
 }
 
@@ -117,5 +123,24 @@ func refreshUser(s *xorm.Session, u *user.User, cache map[int64]*user.User) {
 
 	if fresh != nil {
 		*u = *fresh
+	}
+}
+
+func notificationTask(n notifications.Notification) *Task {
+	switch n := n.(type) {
+	case *ReminderDueNotification:
+		return n.Task
+	case *TaskCommentNotification:
+		return n.Task
+	case *TaskAssignedNotification:
+		return n.Task
+	case *TaskDeletedNotification:
+		return n.Task
+	case *TaskCreatedNotification:
+		return n.Task
+	case *UserMentionedInTaskNotification:
+		return n.Task
+	default:
+		return nil
 	}
 }

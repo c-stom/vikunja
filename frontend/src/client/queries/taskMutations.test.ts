@@ -16,6 +16,7 @@ import {
 	duplicateTaskMutationOptions,
 	moveTaskMutationOptions,
 	taskWriteBody,
+ taskCreateBody,
 	updateTaskMutationOptions,
 	updateTaskPositionMutationOptions,
 } from './taskMutations'
@@ -37,6 +38,7 @@ const sdk = vi.hoisted(() => ({
 	tasksPositionUpdate: vi.fn(),
 }))
 vi.mock('@/client/generated', () => sdk)
+vi.mock('@/i18n', () => ({i18n: {global: {t: (key: string) => key}}}))
 vi.mock('@/message', () => ({
 	error: vi.fn(),
 	success: vi.fn(),
@@ -689,4 +691,14 @@ describe('task mutations', () => {
 		expect(sdk.bucketsList).not.toHaveBeenCalled()
 		unsubscribe()
 	})
+})
+
+
+describe('atomic task creation payload', () => {
+ it('includes audience and responsible IDs only for the atomic creation flow', () => {
+  const task:Task={title:'tomorrow +IT @anna',assignees:[{id:2,name:'Пётр'}],visibility:{restricted:true,user_ids:[2],team_ids:[3]}}
+  expect(taskCreateBody(task,true)).toEqual({title:'tomorrow +IT @anna',assignees:[{id:2}],visibility:{restricted:true,user_ids:[2],team_ids:[3]}})
+  expect(taskCreateBody(task)).not.toHaveProperty('assignees')
+  expect(taskWriteBody(task)).not.toHaveProperty('visibility')
+ })
 })

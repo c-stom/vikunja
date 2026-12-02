@@ -342,7 +342,7 @@ func exportProjectsAndTasks(s *xorm.Session, u *user.User, wr *zip.Writer) (task
 	comments := []*TaskComment{}
 	err = s.
 		Join("LEFT", "tasks", "tasks.id = task_comments.task_id").
-		In("tasks.project_id", projectIDs).
+		In("tasks.id", taskIDs).
 		And("tasks.deleted_at IS NULL").
 		Find(&comments)
 	if err != nil {

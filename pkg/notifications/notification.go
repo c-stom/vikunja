@@ -161,6 +161,14 @@ func notifyMail(notifiable Notifiable, notification Notification) error {
 		return nil
 	}
 
+	if _, restricted := notification.(interface {
+		CanNotify(*xorm.Session, int64) (bool, error)
+	}); restricted {
+		should, err := notifiable.ShouldNotify(notification)
+		if err != nil || !should {
+			return err
+		}
+	}
 	mail := notification.ToMail(notifiable.Lang())
 	if mail == nil {
 		return nil
@@ -213,6 +221,9 @@ func notifyDB(notifiable Notifiable, notification Notification, existingSession 
 		dbNotification.SubjectID = subject.SubjectID()
 	}
 	dbNotification.ProjectID = ProjectIDOf(notification)
+	if t, ok := notification.(interface{ TaskID() int64 }); ok {
+		dbNotification.TaskID = t.TaskID()
+	}
 
 	if existingSession != nil {
 		_, err = existingSession.Insert(dbNotification)

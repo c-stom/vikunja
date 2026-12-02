@@ -1,6 +1,7 @@
 <template>
 	<Multiselect
 		v-model="assignees"
+		:disabled="disabled"
 		class="edit-assignees"
 		:class="{'has-assignees': assignees.length > 0}"
 		:loading="usersLoading"

@@ -21,6 +21,7 @@ import (
 
 	"code.vikunja.io/api/pkg/db"
 	"code.vikunja.io/api/pkg/user"
+	"github.com/stretchr/testify/require"
 	"gopkg.in/d4l3k/messagediff.v1"
 )
 
@@ -245,5 +246,37 @@ func TestListUsersFromProject(t *testing.T) {
 				t.Errorf("Test %s, LabelTask.ReadAll() = %v, want %v, \ndiff: %v", tt.name, gotUsers, tt.wantUsers, diff)
 			}
 		})
+	}
+}
+
+func TestEmployeeProjectMembersCanBeAssigned(t *testing.T) {
+	db.LoadAndAssertFixtures(t)
+	s := db.NewSession()
+	defer s.Close()
+	owner := &user.User{ID: 1}
+	project := &Project{Title: "Employee assignments"}
+	require.NoError(t, project.Create(s, owner))
+	_, err := s.Insert(&ProjectUser{ProjectID: project.ID, UserID: 3, Permission: PermissionEmployee})
+	require.NoError(t, err)
+	// Team 1 contains user 2; neither employee has a standard-role grant here.
+	_, err = s.Insert(&TeamProject{ProjectID: project.ID, TeamID: 1, Permission: PermissionEmployee})
+	require.NoError(t, err)
+	child := &Project{Title: "Inherited employee assignments", ParentProjectID: &project.ID}
+	require.NoError(t, child.Create(s, owner))
+	for _, p := range []*Project{project, child} {
+		people, err := ListUsersFromProject(s, p, owner, "")
+		require.NoError(t, err)
+		ids := []int64{}
+		for _, person := range people {
+			ids = append(ids, person.ID)
+		}
+		require.Contains(t, ids, int64(2), "team employees must appear in assignment search")
+		require.Contains(t, ids, int64(3), "direct employees must appear in assignment search")
+		require.NotContains(t, ids, int64(4), "unrelated users must remain excluded")
+		task := &Task{ProjectID: p.ID, Title: "Assign employees"}
+		require.NoError(t, task.Create(s, owner))
+		for _, id := range []int64{2, 3} {
+			require.NoError(t, (&TaskAssginee{TaskID: task.ID, UserID: id}).Create(s, owner))
+		}
 	}
 }

@@ -41,6 +41,9 @@ func getReadableTrashedTask(s *xorm.Session, a web.Auth, taskID int64) (*Task, e
 	}
 
 	canRead, _, err := (&Project{ID: task.ProjectID}).CanRead(s, a)
+	if err == nil && canRead && task.Restricted {
+		canRead, err = task.canReadVisibility(s, a)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -60,6 +63,9 @@ func taskRestoreError(s *xorm.Session, a web.Auth, taskID int64, notFound error)
 		return notFound
 	}
 	canRead, _, err := (&Project{ID: task.ProjectID}).CanRead(s, a)
+	if err == nil && canRead && task.Restricted {
+		canRead, err = task.canReadVisibility(s, a)
+	}
 	if err != nil {
 		return err
 	}
@@ -105,7 +111,19 @@ func getTaskByIDForAuth(s *xorm.Session, a web.Auth, taskID int64) (Task, error)
 	if IsErrTaskDoesNotExist(err) {
 		return Task{}, trashedTaskReadError(s, a, taskID, err)
 	}
-	return task, err
+	if err != nil {
+		return task, err
+	}
+	if task.Restricted {
+		can, err := task.canReadVisibility(s, a)
+		if err != nil {
+			return Task{}, err
+		}
+		if !can {
+			return Task{}, ErrTaskDoesNotExist{ID: taskID}
+		}
+	}
+	return task, nil
 }
 
 // Restore brings a trashed task back into its default or done bucket, positioned like a new task.
@@ -200,9 +218,14 @@ func trashedTasksCond(s *xorm.Session, a web.Auth, minPermission Permission) (bu
 		return nil, nil, err
 	}
 
+	visibility, err := readableTasksCond(s, a)
+	if err != nil {
+		return nil, nil, err
+	}
 	return builder.And(
 		builder.NotNull{"tasks.deleted_at"},
 		access.cond("tasks.project_id", minPermission),
+		visibility,
 		builder.In("tasks.project_id", builder.Select("id").From("projects").Where(builder.Eq{"is_archived": false})),
 	), access, nil
 }

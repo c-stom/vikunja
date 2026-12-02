@@ -94,6 +94,9 @@ func getUserIDsWithProjectAccessFiltered(s *xorm.Session, projectID int64, teamF
 
 					builder.Or(builder.Eq{"ul.permission": PermissionAdmin}),
 					builder.Or(builder.Eq{"tl.permission": PermissionAdmin}),
+
+					builder.Or(builder.Eq{"ul.permission": PermissionEmployee}),
+					builder.Or(builder.Eq{"tl.permission": PermissionEmployee}),
 				),
 				builder.Eq{"l.id": currentProject.ID},
 			).

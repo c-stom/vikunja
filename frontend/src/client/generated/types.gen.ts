@@ -2493,6 +2493,10 @@ export type Task = {
      */
     repeat_mode?: number;
     /**
+     * Whether task access is restricted to its selected audience and project administrators.
+     */
+    readonly restricted?: boolean;
+    /**
      * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
      */
     readonly self_managed_by_id?: number;
@@ -2513,6 +2517,10 @@ export type Task = {
      * When this task was last updated. Set by the server; ignored on write.
      */
     readonly updated?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibility;
 };
 
 export type TaskAssginee = {
@@ -2701,6 +2709,171 @@ export type TaskCommentReadBody = {
     readonly updated?: string;
 };
 
+export type TaskCreateAssignee = {
+    /**
+     * The id of a user who already has access to the project.
+     */
+    id?: number;
+};
+
+export type TaskCreateBody = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * People responsible for this task, given by id. Restricted tasks grant these people access atomically.
+     */
+    assignees?: Array<TaskCreateAssignee> | null;
+    /**
+     * The task's attachments. Read-only here; use the attachment endpoints to add or remove them.
+     */
+    readonly attachments?: Array<TaskAttachment> | null;
+    /**
+     * The bucket the task is in. Only populated when the task is accessed via a view with buckets. To move a task between buckets, the new bucket must be in the same view as the old one.
+     */
+    bucket_id?: number;
+    /**
+     * The task's buckets across all views. Only present when requested via the buckets expand option.
+     */
+    readonly buckets?: Array<Bucket> | null;
+    /**
+     * Actions allowed for the current authenticated user. Never accepted as authorization input.
+     */
+    readonly capabilities?: TaskCapabilities;
+    /**
+     * The number of comments on this task. Only present when requested via the comment_count expand option.
+     */
+    readonly comment_count?: number;
+    /**
+     * The task's first 50 comments. Only present when requested via the comments expand option.
+     */
+    readonly comments?: Array<TaskComment> | null;
+    /**
+     * The id of the attachment used as this task's cover image, or 0 for none.
+     */
+    cover_image_attachment_id?: number;
+    /**
+     * When this task was created. Set by the server; ignored on write.
+     */
+    readonly created?: string;
+    /**
+     * The user who created this task. Set by the server.
+     */
+    readonly created_by?: User;
+    /**
+     * When this task was soft-deleted. Soft-deleted tasks are kept for 30 days before they are removed permanently.
+     */
+    readonly deleted_at?: string;
+    /**
+     * The user who moved this task to the trash. Only present on soft-deleted tasks, and absent there for tasks deleted before this was recorded.
+     */
+    readonly deleted_by?: User;
+    description?: string;
+    done?: boolean;
+    /**
+     * When the task was marked as done. Set by the server; ignored on write.
+     */
+    readonly done_at?: string;
+    due_date?: string;
+    end_date?: string;
+    /**
+     * The task color as a hex string without the leading '#'.
+     */
+    hex_color?: string;
+    /**
+     * The unique, numeric id of this task.
+     */
+    readonly id?: number;
+    /**
+     * The textual task identifier, derived from the project identifier and the task index (e.g. "PROJ-12").
+     */
+    readonly identifier?: string;
+    /**
+     * The per-project task index, assigned by the server.
+     */
+    readonly index?: number;
+    /**
+     * Whether the requesting user has favorited this task. Per-user, so it differs between callers.
+     */
+    is_favorite?: boolean;
+    /**
+     * Whether the task is unread for the requesting user. Only present when requested via the is_unread expand option.
+     */
+    readonly is_unread?: boolean;
+    /**
+     * The labels on this task. Read-only here; use the label-task endpoints to add or remove labels.
+     */
+    readonly labels?: Array<Label> | null;
+    /**
+     * How far the task is from done, between 0 and 1.
+     */
+    percent_done?: number;
+    /**
+     * The task's position, saved per view. Only non-zero when the task is fetched through a view endpoint; use the task-position endpoint to change it.
+     */
+    readonly position?: number;
+    /**
+     * The task's stored position in each view of its project. Only present in create and duplicate responses.
+     */
+    readonly positions?: Array<TaskPosition> | null;
+    priority?: number;
+    /**
+     * The id of the project this task belongs to. On create it is taken from the URL; on update, setting it to a different project moves the task (requires write access to the target project).
+     */
+    project_id?: number;
+    /**
+     * Reactions on this task. Only present when requested via the reactions expand option.
+     */
+    readonly reactions?: {
+        [key: string]: Array<User> | null;
+    };
+    /**
+     * Related tasks grouped by relation kind. Read-only here; use the task-relation endpoints to change relations.
+     */
+    readonly related_tasks?: {
+        [key: string]: Array<Task> | null;
+    };
+    reminders?: Array<TaskReminder> | null;
+    /**
+     * The interval in seconds this task repeats. When set, marking the task done re-opens it and bumps its reminders and due date by this amount.
+     */
+    repeat_after?: number;
+    /**
+     * How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from the current date rather than the last set date.
+     */
+    repeat_mode?: number;
+    /**
+     * Whether task access is restricted to its selected audience and project administrators.
+     */
+    readonly restricted?: boolean;
+    /**
+     * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
+     */
+    readonly self_managed_by_id?: number;
+    start_date?: string;
+    /**
+     * The requesting user's subscription to this task. Read-only here; use the subscription endpoints to change it. Only present when reading a single task.
+     */
+    readonly subscription?: Subscription;
+    /**
+     * The number of time entries on this task. Only present when requested via the time_entries_count expand option.
+     */
+    readonly time_entries_count?: number;
+    /**
+     * The task title. This is what you'll see in the project.
+     */
+    title?: string;
+    /**
+     * When this task was last updated. Set by the server; ignored on write.
+     */
+    readonly updated?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibility;
+};
+
 export type TaskDuplicate = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2881,6 +3054,10 @@ export type TaskReadOneBody = {
      */
     repeat_mode?: number;
     /**
+     * Whether task access is restricted to its selected audience and project administrators.
+     */
+    readonly restricted?: boolean;
+    /**
      * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
      */
     readonly self_managed_by_id?: number;
@@ -2901,6 +3078,10 @@ export type TaskReadOneBody = {
      * When this task was last updated. Set by the server; ignored on write.
      */
     readonly updated?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibility;
 };
 
 export type TaskRelation = {
@@ -2934,6 +3115,59 @@ export type TaskReminder = {
     relative_period?: number;
     relative_to?: string;
     reminder?: string;
+};
+
+export type TaskVisibility = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * If true only project administrators and the selected audience may read the task. If false all project members may read it.
+     */
+    restricted?: boolean;
+    /**
+     * Teams granted read access through their current membership. This does not grant project access or assign responsibility.
+     */
+    team_ids?: Array<number> | null;
+    /**
+     * Display references for the selected teams. Ignored on writes; team_ids controls access.
+     */
+    readonly teams?: Array<TaskVisibilityGroup> | null;
+    /**
+     * Users granted read access, in addition to project administrators. They must already have project access.
+     */
+    user_ids?: Array<number> | null;
+    /**
+     * Display references for the selected users. Ignored on writes; user_ids controls access.
+     */
+    readonly users?: Array<TaskVisibilityPerson> | null;
+};
+
+export type TaskVisibilityGroup = {
+    /**
+     * The team id.
+     */
+    id?: number;
+    /**
+     * The team's display name.
+     */
+    name?: string;
+};
+
+export type TaskVisibilityPerson = {
+    /**
+     * The user id.
+     */
+    id?: number;
+    /**
+     * The user's display name, if set.
+     */
+    name?: string;
+    /**
+     * The username, used when no display name is set.
+     */
+    username?: string;
 };
 
 export type Team = {
@@ -3609,6 +3843,10 @@ export type TrashedTask = {
      */
     repeat_mode?: number;
     /**
+     * Whether task access is restricted to its selected audience and project administrators.
+     */
+    readonly restricted?: boolean;
+    /**
      * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
      */
     readonly self_managed_by_id?: number;
@@ -3629,6 +3867,10 @@ export type TrashedTask = {
      * When this task was last updated. Set by the server; ignored on write.
      */
     readonly updated?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibility;
 };
 
 export type User = {
@@ -5302,6 +5544,10 @@ export type TaskWritable = {
      * The task title. This is what you'll see in the project.
      */
     title?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibilityWritable;
 };
 
 export type TaskAssgineeWritable = {
@@ -5342,6 +5588,60 @@ export type TaskCommentReadBodyWritable = {
      * The comment text. May contain HTML; mentions are parsed and notify the mentioned users.
      */
     comment?: string;
+};
+
+export type TaskCreateBodyWritable = {
+    /**
+     * People responsible for this task, given by id. Restricted tasks grant these people access atomically.
+     */
+    assignees?: Array<TaskCreateAssignee> | null;
+    /**
+     * The bucket the task is in. Only populated when the task is accessed via a view with buckets. To move a task between buckets, the new bucket must be in the same view as the old one.
+     */
+    bucket_id?: number;
+    /**
+     * The id of the attachment used as this task's cover image, or 0 for none.
+     */
+    cover_image_attachment_id?: number;
+    description?: string;
+    done?: boolean;
+    due_date?: string;
+    end_date?: string;
+    /**
+     * The task color as a hex string without the leading '#'.
+     */
+    hex_color?: string;
+    /**
+     * Whether the requesting user has favorited this task. Per-user, so it differs between callers.
+     */
+    is_favorite?: boolean;
+    /**
+     * How far the task is from done, between 0 and 1.
+     */
+    percent_done?: number;
+    priority?: number;
+    /**
+     * The id of the project this task belongs to. On create it is taken from the URL; on update, setting it to a different project moves the task (requires write access to the target project).
+     */
+    project_id?: number;
+    reminders?: Array<TaskReminder> | null;
+    /**
+     * The interval in seconds this task repeats. When set, marking the task done re-opens it and bumps its reminders and due date by this amount.
+     */
+    repeat_after?: number;
+    /**
+     * How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from the current date rather than the last set date.
+     */
+    repeat_mode?: number;
+    start_date?: string;
+    /**
+     * The task title. This is what you'll see in the project.
+     */
+    title?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibilityWritable;
 };
 
 export type TaskDuplicateWritable = {
@@ -5403,6 +5703,10 @@ export type TaskReadOneBodyWritable = {
      * The task title. This is what you'll see in the project.
      */
     title?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibilityWritable;
 };
 
 export type TaskRelationWritable = {
@@ -5414,6 +5718,21 @@ export type TaskRelationWritable = {
      * The kind of relation, describing the direction from the base task to the other task (e.g. subtask, blocking, related). The inverse relation is created automatically.
      */
     relation_kind?: 'subtask' | 'parenttask' | 'related' | 'duplicateof' | 'duplicates' | 'blocking' | 'blocked' | 'precedes' | 'follows' | 'copiedfrom' | 'copiedto';
+};
+
+export type TaskVisibilityWritable = {
+    /**
+     * If true only project administrators and the selected audience may read the task. If false all project members may read it.
+     */
+    restricted?: boolean;
+    /**
+     * Teams granted read access through their current membership. This does not grant project access or assign responsibility.
+     */
+    team_ids?: Array<number> | null;
+    /**
+     * Users granted read access, in addition to project administrators. They must already have project access.
+     */
+    user_ids?: Array<number> | null;
 };
 
 export type TeamWritable = {
@@ -5660,6 +5979,10 @@ export type TrashedTaskWritable = {
      * The task title. This is what you'll see in the project.
      */
     title?: string;
+    /**
+     * Optional audience applied atomically on creation. Update existing audiences with the v2 visibility endpoint.
+     */
+    visibility?: TaskVisibilityWritable;
 };
 
 export type UserWritable = {
@@ -8793,7 +9116,7 @@ export type ProjectTasksListResponses = {
 export type ProjectTasksListResponse = ProjectTasksListResponses[keyof ProjectTasksListResponses];
 
 export type TasksCreateData = {
-    body: TaskWritable;
+    body: TaskCreateBodyWritable;
     path: {
         /**
          * The numeric id of the project to create the task in.
@@ -11241,6 +11564,87 @@ export type TasksRestoreResponses = {
 };
 
 export type TasksRestoreResponse = TasksRestoreResponses[keyof TasksRestoreResponses];
+
+export type TaskVisibilityReadData = {
+    body?: never;
+    path: {
+        task: number;
+    };
+    query?: never;
+    url: '/tasks/{task}/visibility';
+};
+
+export type TaskVisibilityReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskVisibilityReadError = TaskVisibilityReadErrors[keyof TaskVisibilityReadErrors];
+
+export type TaskVisibilityReadResponses = {
+    /**
+     * OK
+     */
+    200: TaskVisibility;
+};
+
+export type TaskVisibilityReadResponse = TaskVisibilityReadResponses[keyof TaskVisibilityReadResponses];
+
+export type PatchTaskVisibilityReadData = {
+    body: Array<JsonPatchOp> | null;
+    path: {
+        task: number;
+    };
+    query?: never;
+    url: '/tasks/{task}/visibility';
+};
+
+export type PatchTaskVisibilityReadErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type PatchTaskVisibilityReadError = PatchTaskVisibilityReadErrors[keyof PatchTaskVisibilityReadErrors];
+
+export type PatchTaskVisibilityReadResponses = {
+    /**
+     * OK
+     */
+    200: TaskVisibility;
+};
+
+export type PatchTaskVisibilityReadResponse = PatchTaskVisibilityReadResponses[keyof PatchTaskVisibilityReadResponses];
+
+export type TaskVisibilityUpdateData = {
+    body: TaskVisibilityWritable;
+    path: {
+        task: number;
+    };
+    query?: never;
+    url: '/tasks/{task}/visibility';
+};
+
+export type TaskVisibilityUpdateErrors = {
+    /**
+     * Error
+     */
+    default: VikunjaErrorModel;
+};
+
+export type TaskVisibilityUpdateError = TaskVisibilityUpdateErrors[keyof TaskVisibilityUpdateErrors];
+
+export type TaskVisibilityUpdateResponses = {
+    /**
+     * OK
+     */
+    200: TaskVisibility;
+};
+
+export type TaskVisibilityUpdateResponse = TaskVisibilityUpdateResponses[keyof TaskVisibilityUpdateResponses];
 
 export type TeamsListData = {
     body?: never;

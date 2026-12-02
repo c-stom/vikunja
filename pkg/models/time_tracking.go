@@ -240,13 +240,18 @@ func readableTimeEntriesCond(s *xorm.Session, a web.Auth) (builder.Cond, error) 
 	if err != nil {
 		return nil, err
 	}
-	return builder.Or(
+	visible, err := readableTasksCond(s, a)
+	if err != nil {
+		return nil, err
+	}
+	audience := builder.Or(zeroOrNullCond("task_id"), builder.In("task_id", builder.Select("tasks.id").From("tasks").Where(builder.Or(builder.Eq{"tasks.restricted": false}, visible))))
+	return builder.And(audience, builder.Or(
 		entriesForProjectCond(accessible),
 		builder.And(
 			builder.Eq{"user_id": a.GetID()},
 			builder.Or(timeEntryWithoutContainerCond(), timeEntryInTrashedProjectCond()),
 		),
-	), nil
+	)), nil
 }
 
 func timeEntryWithoutContainerCond() builder.Cond {
@@ -442,6 +447,15 @@ func (te *TimeEntry) canDoTimeEntry(s *xorm.Session, a web.Auth, fetch bool) (*T
 		}
 		if !has {
 			return entry, false, -1, ErrTaskDoesNotExist{ID: entry.TaskID}
+		}
+		if task.Restricted {
+			can, err := task.canReadVisibility(s, a)
+			if err != nil {
+				return entry, false, -1, err
+			}
+			if !can {
+				return entry, false, -1, nil
+			}
 		}
 		projectID = task.ProjectID
 	}
