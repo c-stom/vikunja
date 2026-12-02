@@ -211,6 +211,20 @@ func convertFiltersToDBFilterCondWithAlias(rawFilters []*taskFilter, includeNull
 			continue
 		}
 
+		// An empty username list means no responsible person, never a username wildcard.
+		if values, ok := f.value.([]string); f.field == "assignees" && ok && len(values) == 0 &&
+			(f.comparator == taskFilterComparatorEquals || f.comparator == taskFilterComparatorNotEquals) {
+			params := subTableFilters["assignees"]
+			subquery := params.ToBaseSubQuery(taskAlias)
+			var condition = builder.NotExists(subquery)
+			if f.comparator == taskFilterComparatorNotEquals {
+				condition = builder.Exists(subquery)
+			}
+			dbFilters = append(dbFilters, condition)
+			dbFilterJoins = append(dbFilterJoins, f.join)
+			continue
+		}
+
 		subTableFilterParams, ok := subTableFilters[f.field]
 		if ok {
 			if (f.field == "assignees" || f.field == "created_by") && (f.comparator == taskFilterComparatorLike) {

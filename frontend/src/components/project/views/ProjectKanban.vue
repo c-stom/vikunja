@@ -11,14 +11,50 @@
 					v-if="!isSavedFilterProject(project)"
 					v-model="params"
 					:view
+					:trigger-label="t('filters.board.more')"
 					@update:modelValue="updateFilters"
 				/>
 			</div>
 		</template>
 
 		<template #default>
-			<div class="kanban-view">
+			<div
+				class="kanban-view"
+				:style="{'--board-filter-height': `${quickFilterSize.height.value}px`}"
+			>
+				<div ref="quickFilterElement">
+					<BoardQuickFilters
+						:project-id="projectId"
+						:has-other-filters="!!params.filter || !!params.q"
+						:includes-empty="params.filter_include_nulls"
+						@update:query="quickFilter = $event"
+						@clear="updateFilters({...params, filter: '', q: '', filter_include_nulls: false})"
+					/>
+				</div>
+
+				<p
+					v-if="board.isError.value"
+					role="alert"
+				>
+					{{ t('filters.board.loadError') }}
+					<BaseButton @click="board.refetch()">
+						{{ t('filters.board.retry') }}
+					</BaseButton>
+				</p>
+				<p
+					v-else-if="board.isFetching.value"
+					role="status"
+				>
+					{{ t('filters.board.loading') }}
+				</p>
+				<p
+					v-if="!board.isFetching.value && !board.isError.value && (quickFilter || params.filter || params.q) && buckets.every(bucket => bucket.tasks.length === 0)"
+					role="status"
+				>
+					{{ t('filters.board.empty') }}
+				</p>
 				<div
+					:aria-busy="board.isFetching.value"
 					:class="{ 'is-loading': showInitialLoading, 'is-dragging': drag || dragBucket }"
 					class="kanban kanban-bucket-container loader-container"
 				>
@@ -26,7 +62,7 @@
 						v-bind="DRAG_OPTIONS"
 						:model-value="buckets"
 						group="buckets"
-						:disabled="!canWrite || newTaskInputFocused"
+						:disabled="!canWrite || newTaskInputFocused || board.isPlaceholderData.value"
 						tag="ul"
 						:item-key="({id}: BucketResponse) => `bucket${id}`"
 						:component-data="bucketDraggableComponentData"
@@ -165,7 +201,7 @@
 									:delay="isTouchDevice ? 300 : 1000"
 									:model-value="bucket.tasks"
 									:group="{name: 'tasks', put: shouldAcceptDrop(bucket) && !dragBucket}"
-									:disabled="!canMoveCards"
+									:disabled="board.isPlaceholderData.value || !canMoveCards"
 									filter=".task-readonly"
 									:data-bucket-index="bucketIndex"
 									tag="ul"
@@ -316,6 +352,7 @@ import {
 import {computed, nextTick, ref, watch, toRef} from 'vue'
 import {useQuery, useQueryClient} from '@tanstack/vue-query'
 import {useRouter} from 'vue-router'
+import {useElementSize} from '@vueuse/core'
 import {useRouteQuery} from '@vueuse/router'
 import {useI18n} from 'vue-i18n'
 import {draggableFor} from '@/components/base/Draggable'
@@ -329,6 +366,9 @@ import {useTaskDragState} from '@/composables/useTaskDragState'
 import {useAuthStore} from '@/stores/auth'
 
 import ProjectWrapper from '@/components/project/ProjectWrapper.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BoardQuickFilters from '@/components/project/partials/BoardQuickFilters.vue'
+import {combineBoardFilters} from '@/helpers/boardFilters'
 import FilterPopup from '@/components/project/partials/FilterPopup.vue'
 import KanbanCard from '@/components/tasks/partials/KanbanCard.vue'
 import Dropdown from '@/components/misc/Dropdown.vue'
@@ -502,7 +542,15 @@ function onHandleTouchMove(e: TouchEvent) {
 	}
 }
 
-const boardParams = computed(() => ({...params.value, filter_timezone: authStore.settings.timezone}))
+const quickFilterElement = ref<HTMLElement | null>(null)
+const quickFilterSize = useElementSize(quickFilterElement)
+const quickFilter = ref('')
+const boardParams = computed(() => ({
+	...params.value,
+	filter: combineBoardFilters(params.value.filter ?? '', quickFilter.value),
+	filter_include_nulls: quickFilter.value ? false : params.value.filter_include_nulls,
+	filter_timezone: authStore.settings.timezone,
+}))
 const board = useKanban(projectId, () => props.viewId, boardParams)
 const queryClient = useQueryClient()
 const buckets = board.buckets
@@ -561,7 +609,7 @@ function handleTaskContainerScroll(id: number, el: HTMLElement) {
 
 	// Mid-drag the copy in `buckets` is one task short, which would look like a missing page.
 	const bucket = board.data.value?.buckets.find(item => item.id === id)
-	if (bucketPageMutation.isPending.value || !bucket || !bucketHasMore(bucket)) return
+	if (board.isPlaceholderData.value || bucketPageMutation.isPending.value || !bucket || !bucketHasMore(bucket)) return
 	bucketPageMutation.mutate({
 		project: projectId.value,
 		view: props.viewId,
@@ -911,7 +959,8 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 .kanban {
 	overflow-x: auto;
 	overflow-y: hidden;
-	block-size: calc(#{$crazy-height-calculation});
+	block-size: calc(#{$crazy-height-calculation} - var(--board-filter-height, 0px));
+	min-block-size: 15rem;
 	margin: 0 -1.5rem;
 	padding: 0 1.5rem;
 
@@ -920,7 +969,7 @@ $filter-container-height: '1rem - #{$switch-view-height}';
 	}
 
 	@media screen and (max-width: $tablet) {
-		block-size: calc(#{$crazy-height-calculation} - #{$filter-container-height} + 9px);
+		block-size: calc(#{$crazy-height-calculation} - #{$filter-container-height} + 9px - var(--board-filter-height, 0px));
 		scroll-snap-type: x mandatory;
 		margin: 0 -0.5rem;
 

@@ -1,5 +1,6 @@
 <template>
 	<Multiselect
+		v-bind="$attrs"
 		v-model="assignees"
 		:disabled="disabled"
 		class="edit-assignees"
@@ -32,6 +33,20 @@
 			/>
 		</template>
 	</Multiselect>
+	<p
+		v-if="reportSearchErrors && searchHasError"
+		role="alert"
+		class="has-text-danger"
+	>
+		{{ $t('filters.board.peopleError') }}
+		<button
+			type="button"
+			class="button is-text"
+			@click="retrySearch"
+		>
+			{{ $t('filters.board.retry') }}
+		</button>
+	</p>
 </template>
 
 <script setup lang="ts">
@@ -53,6 +68,7 @@ import AssigneeList from '@/components/tasks/partials/AssigneeList.vue'
 const props = withDefaults(defineProps<{
 	modelValue: IUser[] | undefined,
 	taskId?: number,
+	reportSearchErrors?: boolean,
 	projectId?: number,
 	disabled?: boolean,
 	filter?: (user: IUser) => boolean,
@@ -63,11 +79,14 @@ const props = withDefaults(defineProps<{
 	disabled: false,
 	filter: () => true,
 	placeholder: undefined,
+	reportSearchErrors: false,
 })
 
 const emit = defineEmits<{
 	'update:modelValue': [value: IUser[] | undefined],
 }>()
+
+defineOptions({inheritAttrs: false})
 
 const authStore = useAuthStore()
 const addAssigneeMutation = useAddTaskAssigneeMutation()
@@ -79,6 +98,11 @@ const searchEnabled = ref(false)
 const projectUserSearch = useProjectUserSearch(() => props.projectId, userSearch, searchEnabled)
 const globalUserSearch = useUserSearch(() => props.projectId > 0 ? '' : userSearch.value)
 const userResults = computed(() => props.projectId > 0 ? projectUserSearch.users.value : globalUserSearch.users.value)
+const searchHasError = computed(() => props.projectId > 0 ? projectUserSearch.isError.value : globalUserSearch.isError.value)
+function retrySearch() {
+	if (props.projectId > 0) projectUserSearch.refetch()
+	else globalUserSearch.refetch()
+}
 const usersLoading = computed(() => projectUserSearch.isFetching.value || globalUserSearch.isFetching.value)
 const assignees = ref<UserWithId[]>([])
 let isAdding = false

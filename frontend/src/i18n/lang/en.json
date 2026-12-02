@@ -186,9 +186,9 @@
           "mm-dd-yyyy": "MM-DD-YYYY",
           "dd-mm-yyyy": "DD-MM-YYYY",
           "yyyy-mm-dd": "YYYY-MM-DD",
-          "mm\/dd\/yyyy": "MM\/DD\/YYYY",
-          "dd\/mm\/yyyy": "DD\/MM\/YYYY",
-          "yyyy\/mm\/dd": "YYYY\/MM\/DD"
+          "mm/dd/yyyy": "MM/DD/YYYY",
+          "dd/mm/yyyy": "DD/MM/YYYY",
+          "yyyy/mm/dd": "YYYY/MM/DD"
         },
         "timeFormat": "Time format",
         "defaultDueTime": "Default due time",
@@ -792,6 +792,35 @@
           "priorityOneOrTwoPastDue": "Matches tasks with priority level 1 or 2 and a due date in the past"
         }
       }
+    },
+    "board": {
+      "title": "Board filters",
+      "people": {
+        "any": "Anyone",
+        "me": "Me",
+        "selected": "Choose people",
+        "none": "Unassigned"
+      },
+      "deadline": {
+        "any": "Any deadline",
+        "overdue": "Overdue (incomplete)",
+        "today": "Today",
+        "week": "Next 7 days",
+        "none": "No deadline",
+        "custom": "Date range"
+      },
+      "from": "From",
+      "to": "Through",
+      "invalidRange": "Choose a valid start and end date. The date filter is not applied yet.",
+      "clear": "Clear all filters",
+      "timezone": "Dates use your timezone: {zone}.",
+      "loadError": "Could not load tasks.",
+      "retry": "Retry",
+      "loading": "Updating tasks…",
+      "more": "More filters",
+      "strict": "Quick filters override “Include empty fields”. Choose Unassigned or No deadline to find empty values.",
+      "peopleError": "Could not load people.",
+      "empty": "No tasks match these filters. Change or clear the filters."
     }
   },
   "sorting": {

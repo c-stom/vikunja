@@ -5,7 +5,7 @@
 		:class="{'has-filters': hasFilters}"
 		@click="() => modalOpen = true"
 	>
-		{{ $t('filters.title') }}
+		{{ triggerLabel ?? $t('filters.title') }}
 	</XButton>
 	<Modal
 		:enabled="modalOpen"
@@ -42,6 +42,7 @@ import {useIncludeSubprojects} from '@/composables/useIncludeSubprojects'
 
 const props = defineProps<{
 	modelValue: TaskFilterParams,
+	triggerLabel?: string,
 	view?: ProjectView | DeepReadonly<ProjectView>,
 }>()
 

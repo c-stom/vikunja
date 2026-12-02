@@ -303,6 +303,10 @@ func getFilterCond(f *taskFilter, includeNulls bool) (cond builder.Cond, err err
 	switch f.comparator {
 	case taskFilterComparatorEquals:
 		cond = &builder.Eq{field: f.value}
+		// Undated tasks can be stored as SQL NULL or the Go zero-date sentinel.
+		if value, ok := f.value.(time.Time); ok && value.IsZero() {
+			cond = builder.Or(cond, &builder.IsNull{field})
+		}
 	case taskFilterComparatorNotEquals:
 		cond = &builder.Neq{field: f.value}
 	case taskFilterComparatorGreater:
