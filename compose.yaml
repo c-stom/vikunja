@@ -1,0 +1,44 @@
+services:
+  db:
+    image: paradedb/paradedb:pg18
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: vikunja
+      POSTGRES_DB: vikunja
+    volumes:
+      - ./db:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER"]
+      interval: 2s
+      start_period: 30s
+
+  vikunja:
+    image: sawthorn/vikunja
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: ${PUBLIC_URL}
+      VIKUNJA_SERVICE_TIMEZONE: Europe/Moscow
+      VIKUNJA_DEFAULTSETTINGS_LANGUAGE: ru-RU
+      VIKUNJA_SERVICE_SECRET: ${SERVICE_SECRET}
+
+      VIKUNJA_DATABASE_TYPE: postgres
+      VIKUNJA_DATABASE_HOST: db
+      VIKUNJA_DATABASE_USER: vikunja
+      VIKUNJA_DATABASE_DATABASE: vikunja
+      VIKUNJA_DATABASE_PASSWORD: ${DB_PASSWORD}
+
+    ports:
+      - "3456:3456"
+
+    volumes:
+      - ./files:/app/vikunja/files
+
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+
+    restart: unless-stopped
