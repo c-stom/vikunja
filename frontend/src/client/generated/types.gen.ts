@@ -1935,7 +1935,7 @@ export type ProjectUser = {
      */
     readonly id?: number;
     /**
-     * The permission this user has on the project. 0 = Read only, 1 = Read & Write, 2 = Admin.
+     * The permission this user has on the project. 0 = Read only, 1 = Read & Write, 2 = Admin, 3 = Employee.
      */
     permission?: number;
     /**
@@ -2387,6 +2387,10 @@ export type Task = {
      */
     readonly buckets?: Array<Bucket> | null;
     /**
+     * Actions allowed for the current authenticated user. Never accepted as authorization input.
+     */
+    readonly capabilities?: TaskCapabilities;
+    /**
      * The number of comments on this task. Only present when requested via the comment_count expand option.
      */
     readonly comment_count?: number;
@@ -2488,6 +2492,10 @@ export type Task = {
      * How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from the current date rather than the last set date.
      */
     repeat_mode?: number;
+    /**
+     * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
+     */
+    readonly self_managed_by_id?: number;
     start_date?: string;
     /**
      * The requesting user's subscription to this task. Read-only here; use the subscription endpoints to change it. Only present when reading a single task.
@@ -2570,6 +2578,33 @@ export type TaskBucket = {
      * The id of the task to place in the bucket.
      */
     task_id?: number;
+};
+
+export type TaskCapabilities = {
+    /**
+     * May change assignees.
+     */
+    assign?: boolean;
+    /**
+     * May soft-delete and duplicate this task.
+     */
+    delete?: boolean;
+    /**
+     * May edit task attributes.
+     */
+    edit?: boolean;
+    /**
+     * May move this task to another writable project.
+     */
+    move_project?: boolean;
+    /**
+     * May comment, react, attach files and manage reminders.
+     */
+    participate?: boolean;
+    /**
+     * May change completion and Kanban placement.
+     */
+    status?: boolean;
 };
 
 export type TaskCollection = {
@@ -2677,6 +2712,13 @@ export type TaskDuplicate = {
     readonly duplicated_task?: Task;
 };
 
+export type TaskPatchOperation = {
+    from?: string;
+    op?: 'add' | 'remove' | 'replace' | 'move' | 'copy' | 'test';
+    path?: string;
+    value?: unknown;
+};
+
 export type TaskPosition = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2728,6 +2770,10 @@ export type TaskReadOneBody = {
      * The task's buckets across all views. Only present when requested via the buckets expand option.
      */
     readonly buckets?: Array<Bucket> | null;
+    /**
+     * Actions allowed for the current authenticated user. Never accepted as authorization input.
+     */
+    readonly capabilities?: TaskCapabilities;
     /**
      * The number of comments on this task. Only present when requested via the comment_count expand option.
      */
@@ -2834,6 +2880,10 @@ export type TaskReadOneBody = {
      * How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from the current date rather than the last set date.
      */
     repeat_mode?: number;
+    /**
+     * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
+     */
+    readonly self_managed_by_id?: number;
     start_date?: string;
     /**
      * The requesting user's subscription to this task. Read-only here; use the subscription endpoints to change it. Only present when reading a single task.
@@ -2963,7 +3013,7 @@ export type TeamProject = {
      */
     readonly id?: number;
     /**
-     * The permission this team has on the project: 0 = Read only, 1 = Read & Write, 2 = Admin.
+     * The permission this team has on the project: 0 = Read only, 1 = Read & Write, 2 = Admin, 3 = Employee.
      */
     permission?: number;
     /**
@@ -3087,7 +3137,7 @@ export type TeamWithPermission = {
      */
     name?: string;
     /**
-     * The permission this team has on the project: 0 = Read only, 1 = Read & Write, 2 = Admin.
+     * The permission this team has on the project: 0 = Read only, 1 = Read & Write, 2 = Admin, 3 = Employee.
      */
     readonly permission?: number;
     /**
@@ -3453,6 +3503,10 @@ export type TrashedTask = {
      */
     readonly can_delete_permanently?: boolean;
     /**
+     * Actions allowed for the current authenticated user. Never accepted as authorization input.
+     */
+    readonly capabilities?: TaskCapabilities;
+    /**
      * The number of comments on this task. Only present when requested via the comment_count expand option.
      */
     readonly comment_count?: number;
@@ -3554,6 +3608,10 @@ export type TrashedTask = {
      * How the task repeats when marked done: 0 = after repeat_after seconds, 1 = monthly (ignores repeat_after), 2 = from the current date rather than the last set date.
      */
     repeat_mode?: number;
+    /**
+     * The user allowed to self-manage this task; zero means management-controlled. Set by the server.
+     */
+    readonly self_managed_by_id?: number;
     start_date?: string;
     /**
      * The requesting user's subscription to this task. Read-only here; use the subscription endpoints to change it. Only present when reading a single task.
@@ -3951,7 +4009,7 @@ export type UserWithPermission = {
      */
     name?: string;
     /**
-     * The permission this user has on the project. 0 = Read only, 1 = Read & Write, 2 = Admin.
+     * The permission this user has on the project. 0 = Read only, 1 = Read & Write, 2 = Admin, 3 = Employee.
      */
     readonly permission?: number;
     /**
@@ -5047,7 +5105,7 @@ export type ProjectReadBodyWritable = {
 
 export type ProjectUserWritable = {
     /**
-     * The permission this user has on the project. 0 = Read only, 1 = Read & Write, 2 = Admin.
+     * The permission this user has on the project. 0 = Read only, 1 = Read & Write, 2 = Admin, 3 = Employee.
      */
     permission?: number;
     /**
@@ -5383,7 +5441,7 @@ export type TeamMemberWritable = {
 
 export type TeamProjectWritable = {
     /**
-     * The permission this team has on the project: 0 = Read only, 1 = Read & Write, 2 = Admin.
+     * The permission this team has on the project: 0 = Read only, 1 = Read & Write, 2 = Admin, 3 = Employee.
      */
     permission?: number;
     /**
@@ -10247,7 +10305,10 @@ export type TasksReadResponses = {
 export type TasksReadResponse = TasksReadResponses[keyof TasksReadResponses];
 
 export type PatchTasksReadData = {
-    body: Array<JsonPatchOp> | null;
+    body: Array<TaskPatchOperation> | null;
+    headers?: {
+        'Content-Type'?: string;
+    };
     path: {
         task: number;
     };

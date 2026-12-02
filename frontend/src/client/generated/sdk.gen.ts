@@ -2667,7 +2667,7 @@ export const tasksRead = <ThrowOnError extends boolean = true>(options: Options<
 /**
  * Update a task (partial)
  *
- * Partial update operation supporting both JSON Merge Patch & JSON Patch updates.
+ * Applies JSON Patch or JSON Merge Patch atomically to the locked task. Employee changes are limited by task capabilities.
  */
 export const patchTasksRead = <ThrowOnError extends boolean = true>(options: Options<PatchTasksReadData, ThrowOnError>): RequestResult<PatchTasksReadResponses, PatchTasksReadErrors, ThrowOnError> => (options.client ?? client).patch<PatchTasksReadResponses, PatchTasksReadErrors, ThrowOnError>({
     security: [{

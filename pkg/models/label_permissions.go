@@ -27,12 +27,12 @@ import (
 
 // CanUpdate checks if a user can update a label
 func (l *Label) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
-	return l.isLabelOwner(s, a) // Only owners should be allowed to update a label
+	return l.canMutateLabel(s, a)
 }
 
 // CanDelete checks if a user can delete a label
 func (l *Label) CanDelete(s *xorm.Session, a web.Auth) (bool, error) {
-	return l.isLabelOwner(s, a) // Only owners should be allowed to delete a label
+	return l.canMutateLabel(s, a)
 }
 
 // CanRead checks if a user can read a label
@@ -142,7 +142,7 @@ func (l *Label) hasAccessToLabel(s *xorm.Session, a web.Auth) (has bool, maxPerm
 
 	// Writes and deletes are owner-only (CanUpdate/CanDelete), so the caller's
 	// max permission is admin for the owner and read for anyone else who can see it.
-	owner, err := l.isLabelOwner(s, a)
+	owner, err := l.canMutateLabel(s, a)
 	if err != nil {
 		return
 	}
@@ -153,4 +153,33 @@ func (l *Label) hasAccessToLabel(s *xorm.Session, a web.Auth) (has bool, maxPerm
 	}
 
 	return
+}
+
+// A shared label must not become an indirect editor for management-controlled tasks.
+func (l *Label) canMutateLabel(s *xorm.Session, a web.Auth) (bool, error) {
+	owner, err := l.isLabelOwner(s, a)
+	if err != nil || !owner {
+		return false, err
+	}
+	tasks := []*Task{}
+	if err = s.Table("tasks").Select("tasks.*").Join("INNER", "label_tasks", "label_tasks.task_id = tasks.id").Where("label_tasks.label_id = ?", l.ID).Find(&tasks); err != nil {
+		return false, err
+	}
+	for _, task := range tasks {
+		_, permission, err := (&Project{ID: task.ProjectID}).CanRead(s, a)
+		if err != nil {
+			if IsErrProjectDoesNotExist(err) || IsErrProjectIsInTrash(err) {
+				continue
+			}
+			return false, err
+		}
+		if Permission(permission) != PermissionEmployee {
+			continue
+		}
+		can, err := task.allowsStoredTaskOperation(s, a, taskEdit)
+		if err != nil || !can {
+			return false, err
+		}
+	}
+	return true, nil
 }

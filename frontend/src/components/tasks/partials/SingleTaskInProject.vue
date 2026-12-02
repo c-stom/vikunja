@@ -17,7 +17,7 @@
 			>
 				<FancyCheckbox
 					:model-value="task.done ?? false"
-					:disabled="isArchived || disabled || !canMarkAsDone"
+					:disabled="isArchived || disabled || !canMarkAsDone || !task.capabilities?.status"
 					:aria-label="$t('task.detail.markAsDone', {task: task.title})"
 					@update:modelValue="markAsDone"
 					@click.stop

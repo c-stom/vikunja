@@ -7,6 +7,7 @@ export interface GanttBarModel {
 	start: Date
 	end: Date
 	meta?: {
+		editable?: boolean
 		label?: string
 		projectTitle?: string
 		color?: string
@@ -63,6 +64,7 @@ export function useGanttBar(options: UseGanttBarOptions) {
 	}
 
 	function onKeyDown(e: KeyboardEvent) {
+		if (options.model.meta?.editable === false) return
 		// task expanding
 		if (e.shiftKey) {
 			if (e.code === 'ArrowLeft') {

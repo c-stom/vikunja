@@ -216,6 +216,6 @@ func (r *Reaction) lockTaskForWrite(s *xorm.Session, a web.Auth) error {
 	if err != nil {
 		return err
 	}
-	_, err = lockTaskForWrite(s, a, t.ID)
+	_, err = lockTaskForWrite(s, a, t.ID, taskParticipate)
 	return err
 }

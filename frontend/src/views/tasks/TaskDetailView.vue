@@ -84,7 +84,7 @@
 						</template>
 						<BucketSelect
 							:task="task"
-							:can-write="canWrite"
+							:can-write="canStatus"
 						/>
 					</nav>
 
@@ -106,7 +106,7 @@
 						entity-kind="tasks"
 						:entity-id="task.id"
 						class="details d-print-none"
-						:disabled="!canWrite"
+						:disabled="!canParticipate"
 					/>
 
 					<!-- Attachments -->
@@ -116,7 +116,7 @@
 					>
 						<Attachments
 							:ref="e => { setFieldRef('attachments', e); attachmentsRef = e as any }"
-							:edit-enabled="canWrite"
+							:edit-enabled="canParticipate"
 							:task="task"
 						/>
 					</div>
@@ -137,7 +137,10 @@
 					>
 						<h2 class="task-section-title">
 							<span class="icon is-grey">
-								<Icon icon="sitemap" />
+								<Icon
+									v-if="canWrite"
+									icon="sitemap"
+								/>
 							</span>
 							{{ $t('task.attributes.relatedTasks') }}
 						</h2>
@@ -175,7 +178,7 @@
 
 					<!-- Comments -->
 					<Comments
-						:can-write="canWrite"
+						:can-write="canParticipate"
 						:task-id="taskId"
 						:project-id="task.project_id"
 					/>
@@ -193,7 +196,7 @@
 					:style="{'--sidebar-height': `${sidebarHeight}px`}"
 				>
 					<div
-						v-if="canWrite"
+						v-if="canStatus"
 						class="sidebar-toolbar d-print-none"
 					>
 						<XButton
@@ -249,6 +252,7 @@
 										{{ $t('task.detail.actions.attachments') }}
 									</DropdownItem>
 									<DropdownItem
+										v-if="canWrite"
 										icon="sitemap"
 										@click="setRelatedTasksActive()"
 									>
@@ -263,12 +267,14 @@
 										{{ $t('task.detail.actions.timeTracking') }}
 									</DropdownItem>
 									<DropdownItem
+										v-if="canMoveProject"
 										icon="list"
 										@click="setFieldActive('moveProject')"
 									>
 										{{ $t('task.detail.actions.moveProject') }}
 									</DropdownItem>
 									<DropdownItem
+										v-if="canDelete"
 										icon="copy"
 										@click="duplicateCurrentTask"
 									>
@@ -276,6 +282,7 @@
 									</DropdownItem>
 									<hr class="dropdown-divider">
 									<DropdownItem
+										v-if="canDelete"
 										icon="trash-alt"
 										icon-class="has-text-danger"
 										class="has-text-danger"
@@ -289,7 +296,7 @@
 					</div>
 
 					<dl
-						v-if="canWrite || hasAnyProperty"
+						v-if="canWrite || canParticipate || hasAnyProperty"
 						class="property-list"
 					>
 						<TaskPropertyRow
@@ -297,10 +304,10 @@
 							icon="users"
 							:label="$t('task.attributes.assignees')"
 							:is-set="isSet.assignees"
-							:can-write="canWrite"
+							:can-write="canAssign"
 						>
 							<EditAssignees
-								v-if="canWrite"
+								v-if="canAssign"
 								:ref="e => setFieldRef('assignees', e)"
 								v-model="task.assignees"
 								:project-id="task.project_id"
@@ -425,14 +432,14 @@
 							:icon="['far', 'clock']"
 							:label="$t('task.attributes.reminders')"
 							:is-set="isSet.reminders"
-							:can-write="canWrite"
+							:can-write="canParticipate"
 						>
 							<Reminders
 								:ref="e => setFieldRef('reminders', e)"
 								v-model="task.reminders"
 								:default-relative-to="remindersDefaultRelativeTo"
-								:disabled="!canWrite"
-								@update:modelValue="saveTask()"
+								:disabled="!canParticipate"
+								@update:modelValue="saveReminders"
 							/>
 						</TaskPropertyRow>
 
@@ -532,7 +539,7 @@ import type {Task as ITask} from '@/client/generated'
 import type {ProjectResponse} from '@/client/queries/projects'
 
 import {PRIORITIES} from '@/constants/priorities'
-import {PERMISSIONS} from '@/constants/permissions'
+import {taskAllows} from '@/helpers/taskCapabilities'
 import {PRO_FEATURE} from '@/constants/proFeatures'
 import {SHORTCUTS} from '@/constants/shortcuts'
 
@@ -768,9 +775,12 @@ const projectRoute = computed(() => ({
 	hash: route.hash,
 }))
 
-const canWrite = computed(() => (
-	(taskQuery.task.value?.max_permission ?? 0) > PERMISSIONS.READ
-))
+const canWrite = computed(() => taskAllows(task.value, 'edit'))
+const canStatus = computed(() => taskAllows(task.value, 'status'))
+const canParticipate = computed(() => taskAllows(task.value, 'participate'))
+const canAssign = computed(() => taskAllows(task.value, 'assign'))
+const canDelete = computed(() => taskAllows(task.value, 'delete'))
+const canMoveProject = computed(() => taskAllows(task.value, 'move_project'))
 
 const color = computed(() => getHexColor(task.value.hex_color))
 
@@ -1126,24 +1136,19 @@ async function deleteTask() {
 	}], {takeFocus: true})
 }
 
+async function saveReminders() {
+	if (!canParticipate.value) return
+	seedTask(mergeTask(task.value, await updateTask.mutateAsync({id: task.value.id, reminders: task.value.reminders})))
+}
+
 async function toggleTaskDone() {
-	const newTask = {
-		...task.value,
-		done: !task.value.done,
-	}
-
-	if (newTask.done) {
-		playPopSound()
-	}
-
-	await saveTask(
-		newTask,
-		toggleTaskDone,
-	)
+	if (!canStatus.value) return
+	if (!task.value.done) playPopSound()
+	seedTask(mergeTask(task.value, await updateTask.mutateAsync({id: task.value.id, done: !task.value.done})))
 }
 
 async function markDoneAndGoBack() {
-	if (!canWrite.value || task.value.done) {
+	if (!canStatus.value || task.value.done) {
 		return
 	}
 

@@ -157,7 +157,7 @@ func TestGetProjectAccessForUser_NearestGrantWins(t *testing.T) {
 }
 
 func TestGetProjectAccessForUser_OutOfEnumGrantIsNoGrant(t *testing.T) {
-	for _, permission := range []Permission{-5, 3} {
+	for _, permission := range []Permission{-5, 4} {
 		t.Run(strconv.Itoa(int(permission)), func(t *testing.T) {
 			db.LoadAndAssertFixtures(t)
 			s := db.NewSession()

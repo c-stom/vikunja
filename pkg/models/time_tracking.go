@@ -535,6 +535,9 @@ func (te *TimeEntry) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
 		return false, err
 	}
 
+	if _, can, checkErr := existing.canDoLiveTimeEntry(s, a, false); checkErr != nil || !can {
+		return false, checkErr
+	}
 	if te.TaskID == 0 && te.ProjectID == 0 && !te.containerSent {
 		te.TaskID = existing.TaskID
 		te.ProjectID = existing.ProjectID
@@ -569,6 +572,22 @@ func (te *TimeEntry) canDoLiveTimeEntry(s *xorm.Session, a web.Auth, fetch bool)
 	entry, can, _, err := te.canDoTimeEntry(s, a, fetch)
 	if err != nil {
 		return nil, false, err
+	}
+	if can && !entry.InTrash && entry.TaskID != 0 {
+		task, loadErr := GetTaskByIDSimple(s, entry.TaskID)
+		if loadErr != nil {
+			return nil, false, loadErr
+		}
+		_, permission, readErr := (&Project{ID: task.ProjectID}).CanRead(s, a)
+		if readErr != nil {
+			return nil, false, readErr
+		}
+		if Permission(permission) == PermissionEmployee {
+			can, err = task.allowsStoredTaskOperation(s, a, taskParticipate)
+			if err != nil {
+				return nil, false, err
+			}
+		}
 	}
 	return entry, can && !entry.InTrash, nil
 }

@@ -52,6 +52,14 @@ function serverTask(id: number, overrides: Record<string, unknown> = {}) {
 		labels: [{id: 1, title: 'First'}],
 		assignees: [],
 		max_permission: 2,
+ capabilities: {
+ edit: overrides.max_permission !== 0,
+ status: overrides.max_permission !== 0,
+ delete: overrides.max_permission !== 0,
+ assign: overrides.max_permission !== 0,
+ participate: overrides.max_permission !== 0,
+ move_project: overrides.max_permission !== 0,
+ },
 		...overrides,
 	}
 }

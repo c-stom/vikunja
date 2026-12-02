@@ -48,23 +48,8 @@ func (bt *BulkTask) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
 		return false, ErrBulkTasksNeedAtLeastOne{}
 	}
 
-	// ensure user can write to each involved project
-	projects := map[int64]struct{}{}
-	for _, t := range tasks {
-		projects[t.ProjectID] = struct{}{}
-	}
-	for pid := range projects {
-		p := &Project{ID: pid}
-		can, err := p.CanWrite(s, a)
-		if err != nil || !can {
-			return false, err
-		}
-	}
-
-	// if tasks are moved to another project, check destination permission
-	if bt.Values != nil && bt.Values.ProjectID != 0 {
-		p := &Project{ID: bt.Values.ProjectID}
-		can, err := p.CanWrite(s, a)
+	for _, task := range tasks {
+		can, err := task.allowsStoredTaskOperation(s, a, taskStatus)
 		if err != nil || !can {
 			return false, err
 		}

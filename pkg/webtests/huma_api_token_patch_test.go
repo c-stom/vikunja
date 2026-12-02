@@ -61,15 +61,14 @@ func TestHumaAPITokenAutoPatch(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, rec.Code, "body: %s", rec.Body.String())
 	})
 
-	// Echo routes on the raw path while autopatch re-dispatches the decoded one,
-	// so an encoded slash can land the legs on a deeper route than the PATCH was
-	// authorised against.
+	// The atomic task PATCH validates the numeric id before loading a task;
+	// encoded separators cannot dispatch an update to a different resource.
 	t.Run("encoded slash must not pivot into a route the token lacks", func(t *testing.T) {
 		e, err := setupTestEnv()
 		require.NoError(t, err)
 
 		rec := humaRequest(t, e, http.MethodPatch, "/api/v2/tasks/1%2Fcomments%2F1", `{"comment":"PWNED"}`, updateToken, "application/merge-patch+json")
-		assert.Equal(t, http.StatusUnauthorized, rec.Code, "body: %s", rec.Body.String())
+		assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, "body: %s", rec.Body.String())
 
 		rec = humaRequest(t, e, http.MethodGet, "/api/v2/tasks/1/comments/1", "", humaTokenFor(t, &testuser1), "")
 		require.Equal(t, http.StatusOK, rec.Code, "body: %s", rec.Body.String())
@@ -83,7 +82,7 @@ func TestHumaAPITokenAutoPatch(t *testing.T) {
 		require.NoError(t, err)
 
 		rec := humaRequest(t, e, http.MethodPatch, "/api/v2/tasks/1%3Fexpand=comments", `{"title":"qs"}`, updateToken, "application/merge-patch+json")
-		assert.Equal(t, http.StatusUnauthorized, rec.Code, "body: %s", rec.Body.String())
+		assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, "body: %s", rec.Body.String())
 		assert.NotContains(t, rec.Body.String(), "Lorem Ipsum Dolor Sit Amet",
 			"the smuggled expand must not leak comments the token cannot read")
 	})

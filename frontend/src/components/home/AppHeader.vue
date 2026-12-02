@@ -156,7 +156,7 @@ const background = computed(() => baseStore.background)
 const canWriteCurrentProject = computed(() =>
 	currentProject.value?.max_permission !== null &&
 	currentProject.value?.max_permission !== undefined &&
-	currentProject.value.max_permission > Permissions.READ,
+	(currentProject.value.max_permission === Permissions.READ_WRITE || currentProject.value.max_permission === Permissions.ADMIN),
 )
 const menuActive = computed(() => baseStore.menuActive)
 

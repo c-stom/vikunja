@@ -93,7 +93,7 @@
 					<SingleTaskInProject
 						:show-project="true"
 						:the-task="task"
-						:can-mark-as-done="(projectList.projects[task.project_id]?.max_permission ?? 0) > PERMISSIONS.READ"
+						:can-mark-as-done="task.capabilities?.status === true"
 						@taskUpdated="updateTasks"
 					/>
 				</li>
@@ -131,7 +131,6 @@ import type {TaskFilterParams} from '@/client/queries/tasks'
 import {useTasks} from '@/composables/useTasks'
 import {useDelayedLoading} from '@/composables/useDelayedLoading'
 import type {TaskScope} from '@/client/queries/tasks'
-import {PERMISSIONS} from '@/constants/permissions'
 
 const props = withDefaults(defineProps<{
 	dateFrom?: Date | string,

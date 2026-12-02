@@ -58,7 +58,7 @@
 				<Icon :icon="project.is_favorite ? 'star' : ['far', 'star']" />
 			</BaseButton>
 			<ProjectSettingsDropdown
-				v-if="typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
+				v-if="typeof project.max_permission === 'number' && (project.max_permission === PERMISSIONS.READ_WRITE || project.max_permission === PERMISSIONS.ADMIN)"
 				class="settings-dropdown"
 				:project="project"
 			/>

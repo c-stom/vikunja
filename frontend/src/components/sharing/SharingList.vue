@@ -59,6 +59,9 @@
 								</span>
 								{{ $t('project.share.permission.admin') }}
 							</template>
+							<template v-else-if="share.permission === PERMISSIONS.EMPLOYEE">
+								{{ $t('project.share.permission.employee') }}
+							</template>
 							<template v-else-if="share.permission === PERMISSIONS.READ_WRITE">
 								<span class="icon is-small">
 									<Icon icon="pen" />
@@ -84,6 +87,12 @@
 									:aria-label="$t('project.share.userTeam.permissionFor', {sharable: shareName(share)})"
 									@change="changePermission(share)"
 								>
+									<option
+										:value="PERMISSIONS.EMPLOYEE"
+										:selected="share.permission === PERMISSIONS.EMPLOYEE"
+									>
+										{{ $t('project.share.permission.employee') }}
+									</option>
 									<option
 										:selected="share.permission === PERMISSIONS.READ"
 										:value="PERMISSIONS.READ"

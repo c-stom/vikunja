@@ -30,10 +30,11 @@ import (
 func TestPermissionJSON(t *testing.T) {
 	t.Run("marshal", func(t *testing.T) {
 		for permission, want := range map[Permission]string{
-			PermissionUnknown: `null`,
-			PermissionRead:    `0`,
-			PermissionWrite:   `1`,
-			PermissionAdmin:   `2`,
+			PermissionUnknown:  `null`,
+			PermissionRead:     `0`,
+			PermissionWrite:    `1`,
+			PermissionAdmin:    `2`,
+			PermissionEmployee: `3`,
 		} {
 			b, err := json.Marshal(permission)
 			require.NoError(t, err)
@@ -48,6 +49,7 @@ func TestPermissionJSON(t *testing.T) {
 			`0`:    PermissionRead,
 			`1`:    PermissionWrite,
 			`2`:    PermissionAdmin,
+			`3`:    PermissionEmployee,
 		} {
 			var got Permission
 			require.NoError(t, json.Unmarshal([]byte(raw), &got), "unmarshalling %s", raw)
@@ -57,7 +59,7 @@ func TestPermissionJSON(t *testing.T) {
 
 	t.Run("unmarshal out of range", func(t *testing.T) {
 		var got Permission
-		require.Error(t, json.Unmarshal([]byte(`3`), &got))
+		require.Error(t, json.Unmarshal([]byte(`4`), &got))
 	})
 
 	t.Run("round trip", func(t *testing.T) {

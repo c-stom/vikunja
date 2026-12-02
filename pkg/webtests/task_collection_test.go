@@ -18,6 +18,7 @@ package webtests
 
 import (
 	"net/url"
+	"regexp"
 	"testing"
 
 	"code.vikunja.io/api/pkg/models"
@@ -43,88 +44,88 @@ func TestTaskCollection(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(nil, urlParams)
 			require.NoError(t, err)
 			// Not using assert.Equal to avoid having the tests break every time we add new fixtures
-			assert.Contains(t, rec.Body.String(), `task #1`)
-			assert.Contains(t, rec.Body.String(), `task #2 `)
-			assert.Contains(t, rec.Body.String(), `task #3 `)
-			assert.Contains(t, rec.Body.String(), `task #4 `)
-			assert.Contains(t, rec.Body.String(), `task #5 `)
-			assert.Contains(t, rec.Body.String(), `task #6 `)
-			assert.Contains(t, rec.Body.String(), `task #7 `)
-			assert.Contains(t, rec.Body.String(), `task #8 `)
-			assert.Contains(t, rec.Body.String(), `task #9 `)
-			assert.Contains(t, rec.Body.String(), `task #10`)
-			assert.Contains(t, rec.Body.String(), `task #11`)
-			assert.Contains(t, rec.Body.String(), `task #12`)
-			assert.NotContains(t, rec.Body.String(), `task #13`)
-			assert.NotContains(t, rec.Body.String(), `task #14`)
-			assert.NotContains(t, rec.Body.String(), `task #15`) // Shared via team readonly
-			assert.NotContains(t, rec.Body.String(), `task #16`) // Shared via team write
-			assert.NotContains(t, rec.Body.String(), `task #17`) // Shared via team admin
-			assert.NotContains(t, rec.Body.String(), `task #18`) // Shared via user readonly
-			assert.NotContains(t, rec.Body.String(), `task #19`) // Shared via user write
-			assert.NotContains(t, rec.Body.String(), `task #20`) // Shared via user admin
-			assert.NotContains(t, rec.Body.String(), `task #21`) // Shared via namespace team readonly
-			assert.NotContains(t, rec.Body.String(), `task #22`) // Shared via namespace team write
-			assert.NotContains(t, rec.Body.String(), `task #23`) // Shared via namespace team admin
-			assert.NotContains(t, rec.Body.String(), `task #24`) // Shared via namespace user readonly
-			assert.NotContains(t, rec.Body.String(), `task #25`) // Shared via namespace user write
-			assert.NotContains(t, rec.Body.String(), `task #26`) // Shared via namespace user admin
-			assert.Contains(t, rec.Body.String(), `task #27`)
-			assert.Contains(t, rec.Body.String(), `task #28`)
-			assert.NotContains(t, rec.Body.String(), `task #32`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #15`) // Shared via team readonly
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #16`) // Shared via team write
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #17`) // Shared via team admin
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #18`) // Shared via user readonly
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #19`) // Shared via user write
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #20`) // Shared via user admin
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #21`) // Shared via namespace team readonly
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #22`) // Shared via namespace team write
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #23`) // Shared via namespace team admin
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #24`) // Shared via namespace user readonly
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #25`) // Shared via namespace user write
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #26`) // Shared via namespace user admin
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #27`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #28`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #32`)
 		})
 		t.Run("Search", func(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"unique"}}, urlParams)
 			require.NoError(t, err)
-			assert.NotContains(t, rec.Body.String(), `task #1`)
-			assert.NotContains(t, rec.Body.String(), `task #2 `)
-			assert.NotContains(t, rec.Body.String(), `task #3 `)
-			assert.NotContains(t, rec.Body.String(), `task #4 `)
-			assert.NotContains(t, rec.Body.String(), `task #5 `)
-			assert.Contains(t, rec.Body.String(), `task #6 `)
-			assert.NotContains(t, rec.Body.String(), `task #7 `)
-			assert.NotContains(t, rec.Body.String(), `task #8 `)
-			assert.NotContains(t, rec.Body.String(), `task #9 `)
-			assert.NotContains(t, rec.Body.String(), `task #10`)
-			assert.NotContains(t, rec.Body.String(), `task #11`)
-			assert.NotContains(t, rec.Body.String(), `task #12`)
-			assert.NotContains(t, rec.Body.String(), `task #13`)
-			assert.NotContains(t, rec.Body.String(), `task #14`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 		})
 		t.Run("Search case insensitive", func(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"uNIQue"}}, urlParams)
 			require.NoError(t, err)
-			assert.NotContains(t, rec.Body.String(), `task #1`)
-			assert.NotContains(t, rec.Body.String(), `task #2 `)
-			assert.NotContains(t, rec.Body.String(), `task #3 `)
-			assert.NotContains(t, rec.Body.String(), `task #4 `)
-			assert.NotContains(t, rec.Body.String(), `task #5 `)
-			assert.Contains(t, rec.Body.String(), `task #6 `)
-			assert.NotContains(t, rec.Body.String(), `task #7 `)
-			assert.NotContains(t, rec.Body.String(), `task #8 `)
-			assert.NotContains(t, rec.Body.String(), `task #9 `)
-			assert.NotContains(t, rec.Body.String(), `task #10`)
-			assert.NotContains(t, rec.Body.String(), `task #11`)
-			assert.NotContains(t, rec.Body.String(), `task #12`)
-			assert.NotContains(t, rec.Body.String(), `task #13`)
-			assert.NotContains(t, rec.Body.String(), `task #14`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 		})
 		t.Run("Search prefix match", func(t *testing.T) {
 			// Issue #2346: searching "landing" should match "Landingpages update"
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"landing"}}, urlParams)
 			require.NoError(t, err)
-			assert.Contains(t, rec.Body.String(), `Landingpages update`)
-			assert.NotContains(t, rec.Body.String(), `task #1`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `Landingpages update`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
 		})
 		t.Run("Search prefix match case insensitive", func(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"LANDING"}}, urlParams)
 			require.NoError(t, err)
-			assert.Contains(t, rec.Body.String(), `Landingpages update`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `Landingpages update`)
 		})
 		t.Run("Search prefix match in description", func(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"branding"}}, urlParams)
 			require.NoError(t, err)
-			assert.Contains(t, rec.Body.String(), `Landingpages update`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `Landingpages update`)
 		})
 		t.Run("Sort Order", func(t *testing.T) {
 			// TODO: Add more cases
@@ -132,49 +133,49 @@ func TestTaskCollection(t *testing.T) {
 			t.Run("by priority", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"priority"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
 			})
 			t.Run("by priority desc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"priority"}, "order_by": []string{"desc"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":3,"title":"task #3 high prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-3","index":3,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":4,"title":"task #4 low prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":3,"title":"task #3 high prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-3","index":3,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":4,"title":"task #4 low prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1`)
 			})
 			t.Run("by priority asc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"priority"}, "order_by": []string{"asc"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
 			})
 			// should equal duedate asc
 			t.Run("by due_date", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
 			})
 			t.Run("by duedate desc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}, "order_by": []string{"desc"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":28,"title":"task #28 with repeat after, start_date, end_date and due_date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-02T22:25:24Z","reminders":null,"repeat_after":3600,"repeat_mode":0,"priority":0,"start_date":"2018-11-30T22:25:24Z","end_date":"2018-12-13T11:20:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-13","index":13,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":6,"title":"task #6 lower due date`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":28,"title":"task #28 with repeat after, start_date, end_date and due_date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-02T22:25:24Z","reminders":null,"repeat_after":3600,"repeat_mode":0,"priority":0,"start_date":"2018-11-30T22:25:24Z","end_date":"2018-12-13T11:20:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-13","index":13,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":6,"title":"task #6 lower due date`)
 			})
 			// Due date without unix suffix
 			t.Run("by duedate asc without  suffix", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}, "order_by": []string{"asc"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
 			})
 			t.Run("by due_date without suffix", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
 			})
 			t.Run("by duedate desc without  suffix", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}, "order_by": []string{"desc"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":28,"title":"task #28 with repeat after, start_date, end_date and due_date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-02T22:25:24Z","reminders":null,"repeat_after":3600,"repeat_mode":0,"priority":0,"start_date":"2018-11-30T22:25:24Z","end_date":"2018-12-13T11:20:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-13","index":13,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":6,"title":"task #6 lower due date`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":28,"title":"task #28 with repeat after, start_date, end_date and due_date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-02T22:25:24Z","reminders":null,"repeat_after":3600,"repeat_mode":0,"priority":0,"start_date":"2018-11-30T22:25:24Z","end_date":"2018-12-13T11:20:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-13","index":13,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":6,"title":"task #6 lower due date`)
 			})
 			t.Run("by duedate asc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}, "order_by": []string{"asc"}}, urlParams)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
 			})
 			t.Run("invalid sort parameter", func(t *testing.T) {
 				_, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"loremipsum"}}, urlParams)
@@ -190,10 +191,10 @@ func TestTaskCollection(t *testing.T) {
 				// Invalid parameter should not sort at all
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort": []string{"loremipsum"}}, urlParams)
 				require.NoError(t, err)
-				assert.NotContains(t, rec.Body.String(), `[{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":1`)
-				assert.NotContains(t, rec.Body.String(), `{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
-				assert.NotContains(t, rec.Body.String(), `[{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":6,"title":"task #6 lower due date"`)
-				assert.NotContains(t, rec.Body.String(), `{"id":6,"title":"task #6 lower due date","description":"","done":false,"due_date":1543616724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `[{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":1`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `[{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":6,"title":"task #6 lower due date"`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `{"id":6,"title":"task #6 lower due date","description":"","done":false,"due_date":1543616724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
 			})
 		})
 		t.Run("Filter", func(t *testing.T) {
@@ -206,20 +207,20 @@ func TestTaskCollection(t *testing.T) {
 						urlParams,
 					)
 					require.NoError(t, err)
-					assert.NotContains(t, rec.Body.String(), `task #1`)
-					assert.NotContains(t, rec.Body.String(), `task #2 `)
-					assert.NotContains(t, rec.Body.String(), `task #3 `)
-					assert.NotContains(t, rec.Body.String(), `task #4 `)
-					assert.Contains(t, rec.Body.String(), `task #5 `)
-					assert.Contains(t, rec.Body.String(), `task #6 `)
-					assert.Contains(t, rec.Body.String(), `task #7 `)
-					assert.Contains(t, rec.Body.String(), `task #8 `)
-					assert.Contains(t, rec.Body.String(), `task #9 `)
-					assert.NotContains(t, rec.Body.String(), `task #10`)
-					assert.NotContains(t, rec.Body.String(), `task #11`)
-					assert.NotContains(t, rec.Body.String(), `task #12`)
-					assert.NotContains(t, rec.Body.String(), `task #13`)
-					assert.NotContains(t, rec.Body.String(), `task #14`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 				})
 				t.Run("start date only", func(t *testing.T) {
 					rec, err := testHandler.testReadAllWithUser(
@@ -229,20 +230,20 @@ func TestTaskCollection(t *testing.T) {
 						urlParams,
 					)
 					require.NoError(t, err)
-					assert.NotContains(t, rec.Body.String(), `task #1`)
-					assert.NotContains(t, rec.Body.String(), `task #2 `)
-					assert.NotContains(t, rec.Body.String(), `task #3 `)
-					assert.NotContains(t, rec.Body.String(), `task #4 `)
-					assert.NotContains(t, rec.Body.String(), `task #5 `)
-					assert.NotContains(t, rec.Body.String(), `task #6 `)
-					assert.Contains(t, rec.Body.String(), `task #7 `)
-					assert.NotContains(t, rec.Body.String(), `task #8 `)
-					assert.Contains(t, rec.Body.String(), `task #9 `)
-					assert.NotContains(t, rec.Body.String(), `task #10`)
-					assert.NotContains(t, rec.Body.String(), `task #11`)
-					assert.NotContains(t, rec.Body.String(), `task #12`)
-					assert.NotContains(t, rec.Body.String(), `task #13`)
-					assert.NotContains(t, rec.Body.String(), `task #14`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 				})
 				t.Run("end date only", func(t *testing.T) {
 					rec, err := testHandler.testReadAllWithUser(
@@ -255,7 +256,7 @@ func TestTaskCollection(t *testing.T) {
 					// If no start date but an end date is specified, this should be null
 					// since we don't have any tasks in the fixtures with an end date >
 					// the current date.
-					assert.Equal(t, "[]\n", rec.Body.String())
+					assert.Equal(t, "[]\n", legacyTaskJSON(rec.Body.String()))
 				})
 				t.Run("unix timestamps", func(t *testing.T) {
 					rec, err := testHandler.testReadAllWithUser(
@@ -265,20 +266,20 @@ func TestTaskCollection(t *testing.T) {
 						urlParams,
 					)
 					require.NoError(t, err)
-					assert.NotContains(t, rec.Body.String(), `task #1`)
-					assert.NotContains(t, rec.Body.String(), `task #2 `)
-					assert.NotContains(t, rec.Body.String(), `task #3 `)
-					assert.NotContains(t, rec.Body.String(), `task #4 `)
-					assert.Contains(t, rec.Body.String(), `task #5 `)
-					assert.Contains(t, rec.Body.String(), `task #6 `)
-					assert.Contains(t, rec.Body.String(), `task #7 `)
-					assert.NotContains(t, rec.Body.String(), `task #8 `)
-					assert.Contains(t, rec.Body.String(), `task #9 `)
-					assert.NotContains(t, rec.Body.String(), `task #10`)
-					assert.NotContains(t, rec.Body.String(), `task #11`)
-					assert.NotContains(t, rec.Body.String(), `task #12`)
-					assert.NotContains(t, rec.Body.String(), `task #13`)
-					assert.NotContains(t, rec.Body.String(), `task #14`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 				})
 			})
 			t.Run("invalid date", func(t *testing.T) {
@@ -299,20 +300,20 @@ func TestTaskCollection(t *testing.T) {
 					map[string]string{"project": "-2"}, // Actually a saved filter - contains the same filter arguments as the start and end date filter from above
 				)
 				require.NoError(t, err)
-				assert.NotContains(t, rec.Body.String(), `task #1`)
-				assert.NotContains(t, rec.Body.String(), `task #2 `)
-				assert.NotContains(t, rec.Body.String(), `task #3 `)
-				assert.NotContains(t, rec.Body.String(), `task #4 `)
-				assert.Contains(t, rec.Body.String(), `task #5 `)
-				assert.Contains(t, rec.Body.String(), `task #6 `)
-				assert.Contains(t, rec.Body.String(), `task #7 `)
-				assert.Contains(t, rec.Body.String(), `task #8 `)
-				assert.Contains(t, rec.Body.String(), `task #9 `)
-				assert.NotContains(t, rec.Body.String(), `task #10`)
-				assert.NotContains(t, rec.Body.String(), `task #11`)
-				assert.NotContains(t, rec.Body.String(), `task #12`)
-				assert.NotContains(t, rec.Body.String(), `task #13`)
-				assert.NotContains(t, rec.Body.String(), `task #14`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 			})
 		})
 	})
@@ -322,100 +323,100 @@ func TestTaskCollection(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(nil, nil)
 			require.NoError(t, err)
 			// Not using assert.Equal to avoid having the tests break every time we add new fixtures
-			assert.Contains(t, rec.Body.String(), `task #1`)
-			assert.Contains(t, rec.Body.String(), `task #2 `)
-			assert.Contains(t, rec.Body.String(), `task #3 `)
-			assert.Contains(t, rec.Body.String(), `task #4 `)
-			assert.Contains(t, rec.Body.String(), `task #5 `)
-			assert.Contains(t, rec.Body.String(), `task #6 `)
-			assert.Contains(t, rec.Body.String(), `task #7 `)
-			assert.Contains(t, rec.Body.String(), `task #8 `)
-			assert.Contains(t, rec.Body.String(), `task #9 `)
-			assert.Contains(t, rec.Body.String(), `task #10`)
-			assert.Contains(t, rec.Body.String(), `task #11`)
-			assert.Contains(t, rec.Body.String(), `task #12`)
-			assert.NotContains(t, rec.Body.String(), `task #13`)
-			assert.NotContains(t, rec.Body.String(), `task #14`)
-			assert.NotContains(t, rec.Body.String(), `task #13`)
-			assert.NotContains(t, rec.Body.String(), `task #14`)
-			assert.Contains(t, rec.Body.String(), `task #15`) // Shared via team readonly
-			assert.Contains(t, rec.Body.String(), `task #16`) // Shared via team write
-			assert.Contains(t, rec.Body.String(), `task #17`) // Shared via team admin
-			assert.Contains(t, rec.Body.String(), `task #18`) // Shared via user readonly
-			assert.Contains(t, rec.Body.String(), `task #19`) // Shared via user write
-			assert.Contains(t, rec.Body.String(), `task #20`) // Shared via user admin
-			assert.Contains(t, rec.Body.String(), `task #21`) // Shared via namespace team readonly
-			assert.Contains(t, rec.Body.String(), `task #22`) // Shared via namespace team write
-			assert.Contains(t, rec.Body.String(), `task #23`) // Shared via namespace team admin
-			assert.Contains(t, rec.Body.String(), `task #24`) // Shared via namespace user readonly
-			assert.Contains(t, rec.Body.String(), `task #25`) // Shared via namespace user write
-			assert.Contains(t, rec.Body.String(), `task #26`) // Shared via namespace user admin
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #15`) // Shared via team readonly
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #16`) // Shared via team write
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #17`) // Shared via team admin
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #18`) // Shared via user readonly
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #19`) // Shared via user write
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #20`) // Shared via user admin
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #21`) // Shared via namespace team readonly
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #22`) // Shared via namespace team write
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #23`) // Shared via namespace team admin
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #24`) // Shared via namespace user readonly
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #25`) // Shared via namespace user write
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #26`) // Shared via namespace user admin
 			// TODO: Add some cases where the user has access to the project, somhow shared
 		})
 		t.Run("Search", func(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"unique"}}, nil)
 			require.NoError(t, err)
-			assert.NotContains(t, rec.Body.String(), `task #1`)
-			assert.NotContains(t, rec.Body.String(), `task #2 `)
-			assert.NotContains(t, rec.Body.String(), `task #3 `)
-			assert.NotContains(t, rec.Body.String(), `task #4 `)
-			assert.NotContains(t, rec.Body.String(), `task #5 `)
-			assert.Contains(t, rec.Body.String(), `task #6 `)
-			assert.NotContains(t, rec.Body.String(), `task #7 `)
-			assert.NotContains(t, rec.Body.String(), `task #8 `)
-			assert.NotContains(t, rec.Body.String(), `task #9 `)
-			assert.NotContains(t, rec.Body.String(), `task #10`)
-			assert.NotContains(t, rec.Body.String(), `task #11`)
-			assert.NotContains(t, rec.Body.String(), `task #12`)
-			assert.NotContains(t, rec.Body.String(), `task #13`)
-			assert.NotContains(t, rec.Body.String(), `task #14`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+			assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 		})
 		t.Run("Search prefix match", func(t *testing.T) {
 			rec, err := testHandler.testReadAllWithUser(url.Values{"s": []string{"landing"}}, nil)
 			require.NoError(t, err)
-			assert.Contains(t, rec.Body.String(), `Landingpages update`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `Landingpages update`)
 		})
 		t.Run("Sort Order", func(t *testing.T) {
 			// should equal priority asc
 			t.Run("by priority", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"priority"}}, nil)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":39,"title":"task #39","description":"","project_id":25,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"#0","index":0,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":39,"title":"task #39","description":"","project_id":25,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"#0","index":0,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
 			})
 			t.Run("by priority desc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"priority"}, "order_by": []string{"desc"}}, nil)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":3,"title":"task #3 high prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-3","index":3,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":4,"title":"task #4 low prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":3,"title":"task #3 high prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-3","index":3,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":4,"title":"task #4 low prio","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1`)
 			})
 			t.Run("by priority asc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"priority"}, "order_by": []string{"asc"}}, nil)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":39,"title":"task #39","description":"","project_id":25,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"#0","index":0,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `{"id":33,"title":"task #33 with percent done","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0.5,"identifier":"TEST1-17","index":17,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":39,"title":"task #39","description":"","project_id":25,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"#0","index":0,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":47,"title":"task #47 with reminders outside window","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":[{"reminder":"2018-08-01T12:00:00Z","relative_period":0,"relative_to":""},{"reminder":"2019-03-01T12:00:00Z","relative_period":0,"relative_to":""}],"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-32","index":32,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":48,"title":"Landingpages update","description":"Update all landingpages with new branding","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"0001-01-01T00:00:00Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-33","index":33,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}]`)
 			})
 			// should equal duedate asc
 			t.Run("by due_date", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}}, nil)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
 			})
 			t.Run("by duedate desc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}, "order_by": []string{"desc"}}, nil)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":28,"title":"task #28 with repeat after, start_date, end_date and due_date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-02T22:25:24Z","reminders":null,"repeat_after":3600,"repeat_mode":0,"priority":0,"start_date":"2018-11-30T22:25:24Z","end_date":"2018-12-13T11:20:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-13","index":13,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":6,"title":"task #6 lower due date`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":28,"title":"task #28 with repeat after, start_date, end_date and due_date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-02T22:25:24Z","reminders":null,"repeat_after":3600,"repeat_mode":0,"priority":0,"start_date":"2018-11-30T22:25:24Z","end_date":"2018-12-13T11:20:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-13","index":13,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":6,"title":"task #6 lower due date`)
 			})
 			t.Run("by duedate asc", func(t *testing.T) {
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort_by": []string{"due_date"}, "order_by": []string{"asc"}}, nil)
 				require.NoError(t, err)
-				assert.Contains(t, rec.Body.String(), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
+				assert.Contains(t, legacyTaskJSON(rec.Body.String()), `[{"id":6,"title":"task #6 lower due date","description":"This has something unique","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-11-30T22:25:24Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-6","index":6,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}},{"id":5,"title":"task #5 higher due date","description":"","project_id":1,"done":false,"done_at":"0001-01-01T00:00:00Z","due_date":"2018-12-01T03:58:44Z","reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":"0001-01-01T00:00:00Z","end_date":"0001-01-01T00:00:00Z","assignees":null,"labels":null,"hex_color":"","percent_done":0,"identifier":"TEST1-5","index":5,"related_tasks":{},"attachments":null,"cover_image_attachment_id":0,"is_favorite":false,"created":"2018-12-01T01:12:04Z","updated":"2018-12-01T01:12:04Z","bucket_id":0,"position":0,"reactions":null,"created_by":{"id":1,"name":"","username":"user1","created":"2018-12-01T15:13:12Z","updated":"2018-12-02T15:13:12Z"}}`)
 			})
 			t.Run("invalid parameter", func(t *testing.T) {
 				// Invalid parameter should not sort at all
 				rec, err := testHandler.testReadAllWithUser(url.Values{"sort": []string{"loremipsum"}}, nil)
 				require.NoError(t, err)
-				assert.NotContains(t, rec.Body.String(), `[{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":1`)
-				assert.NotContains(t, rec.Body.String(), `{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
-				assert.NotContains(t, rec.Body.String(), `[{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":6,"title":"task #6 lower due date"`)
-				assert.NotContains(t, rec.Body.String(), `{"id":6,"title":"task #6 lower due date","description":"","done":false,"due_date":1543616724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `[{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":1`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `{"id":4,"title":"task #4 low prio","description":"","done":false,"due_date":0,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":1,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":3,"title":"task #3 high prio","description":"","done":false,"due_date":0,"repeat_after":0,"repeat_mode":0,"priority":100,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `[{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":6,"title":"task #6 lower due date"`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `{"id":6,"title":"task #6 lower due date","description":"","done":false,"due_date":1543616724,"reminders":null,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"hex_color":"","created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}},{"id":5,"title":"task #5 higher due date","description":"","done":false,"due_date":1543636724,"repeat_after":0,"repeat_mode":0,"priority":0,"start_date":0,"end_date":0,"assignees":null,"labels":null,"created":1543626724,"updated":1543626724,"created_by":{"id":0,"name":"","username":"","email":"","created":0,"updated":0}}]`)
 			})
 		})
 		t.Run("Filter", func(t *testing.T) {
@@ -428,20 +429,20 @@ func TestTaskCollection(t *testing.T) {
 						nil,
 					)
 					require.NoError(t, err)
-					assert.NotContains(t, rec.Body.String(), `task #1`)
-					assert.NotContains(t, rec.Body.String(), `task #2 `)
-					assert.NotContains(t, rec.Body.String(), `task #3 `)
-					assert.NotContains(t, rec.Body.String(), `task #4 `)
-					assert.Contains(t, rec.Body.String(), `task #5 `)
-					assert.Contains(t, rec.Body.String(), `task #6 `)
-					assert.Contains(t, rec.Body.String(), `task #7 `)
-					assert.Contains(t, rec.Body.String(), `task #8 `)
-					assert.Contains(t, rec.Body.String(), `task #9 `)
-					assert.NotContains(t, rec.Body.String(), `task #10`)
-					assert.NotContains(t, rec.Body.String(), `task #11`)
-					assert.NotContains(t, rec.Body.String(), `task #12`)
-					assert.NotContains(t, rec.Body.String(), `task #13`)
-					assert.NotContains(t, rec.Body.String(), `task #14`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 				})
 				t.Run("start date only", func(t *testing.T) {
 					rec, err := testHandler.testReadAllWithUser(
@@ -451,20 +452,20 @@ func TestTaskCollection(t *testing.T) {
 						nil,
 					)
 					require.NoError(t, err)
-					assert.NotContains(t, rec.Body.String(), `task #1`)
-					assert.NotContains(t, rec.Body.String(), `task #2 `)
-					assert.NotContains(t, rec.Body.String(), `task #3 `)
-					assert.NotContains(t, rec.Body.String(), `task #4 `)
-					assert.NotContains(t, rec.Body.String(), `task #5 `)
-					assert.NotContains(t, rec.Body.String(), `task #6 `)
-					assert.Contains(t, rec.Body.String(), `task #7 `)
-					assert.NotContains(t, rec.Body.String(), `task #8 `)
-					assert.Contains(t, rec.Body.String(), `task #9 `)
-					assert.NotContains(t, rec.Body.String(), `task #10`)
-					assert.NotContains(t, rec.Body.String(), `task #11`)
-					assert.NotContains(t, rec.Body.String(), `task #12`)
-					assert.NotContains(t, rec.Body.String(), `task #13`)
-					assert.NotContains(t, rec.Body.String(), `task #14`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #2 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #3 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #4 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #5 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #6 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #7 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #8 `)
+					assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #9 `)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #10`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #11`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #12`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #13`)
+					assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `task #14`)
 				})
 				t.Run("end date only", func(t *testing.T) {
 					rec, err := testHandler.testReadAllWithUser(
@@ -477,7 +478,7 @@ func TestTaskCollection(t *testing.T) {
 					// If no start date but an end date is specified, this should be null
 					// since we don't have any tasks in the fixtures with an end date >
 					// the current date.
-					assert.Equal(t, "[]\n", rec.Body.String())
+					assert.Equal(t, "[]\n", legacyTaskJSON(rec.Body.String()))
 				})
 			})
 			t.Run("invalid date", func(t *testing.T) {
@@ -511,8 +512,8 @@ func TestTaskCollection(t *testing.T) {
 		t.Run("own project and view", func(t *testing.T) {
 			rec, err := linkShareHandler.testReadAllWithLinkShare(nil, map[string]string{"project": "1", "view": "4"})
 			require.NoError(t, err)
-			assert.Contains(t, rec.Body.String(), `testbucket1`)
-			assert.Contains(t, rec.Body.String(), `task #1`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `testbucket1`)
+			assert.Contains(t, legacyTaskJSON(rec.Body.String()), `task #1`)
 		})
 		t.Run("business day offset above the limit", func(t *testing.T) {
 			_, err := linkShareHandler.testReadAllWithLinkShare(
@@ -525,10 +526,16 @@ func TestTaskCollection(t *testing.T) {
 		t.Run("view of another project is not found", func(t *testing.T) {
 			rec, err := linkShareHandler.testReadAllWithLinkShare(nil, map[string]string{"project": "2", "view": "8"})
 			if rec != nil {
-				assert.NotContains(t, rec.Body.String(), `testbucket4 - other project`)
+				assert.NotContains(t, legacyTaskJSON(rec.Body.String()), `testbucket4 - other project`)
 			}
 			require.Error(t, err)
 			assertHandlerErrorCode(t, err, models.ErrCodeProjectViewDoesNotExist)
 		})
 	})
 }
+
+// Keep legacy payload/order snapshots focused on their existing fields. Employee
+// capabilities are exercised by the authorization HTTP and browser tests.
+var taskAuthorizationMetadata = regexp.MustCompile(`,"self_managed_by_id":[0-9]+|,"capabilities":\{[^}]*\}`)
+
+func legacyTaskJSON(body string) string { return taskAuthorizationMetadata.ReplaceAllString(body, "") }

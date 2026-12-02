@@ -60,7 +60,7 @@ func (b *TaskBucket) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	can, err := canWriteBucketProject(s, view.ProjectID, a)
+	can, _, err := view.CanRead(s, a)
 	if err != nil || !can {
 		return false, err
 	}
@@ -68,7 +68,7 @@ func (b *TaskBucket) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
 	// The task comes from the request body and may live in a different
 	// project than the bucket, so it needs its own write check.
 	task := &Task{ID: b.TaskID}
-	can, err = task.CanWrite(s, a)
+	can, err = task.allowsTaskOperation(s, a, taskStatus)
 	if err != nil || !can {
 		return false, err
 	}

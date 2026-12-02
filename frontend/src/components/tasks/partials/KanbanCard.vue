@@ -1,10 +1,11 @@
 <template>
 	<div
 		ref="card"
-		class="task loader-container draggable"
+		class="task loader-container"
 		:class="{
 			'is-loading': showLoading,
-			'draggable': !loadingInternal,
+			'draggable': !loadingInternal && task.capabilities?.status,
+			'task-readonly': !task.capabilities?.status,
 			'has-light-text': !colorIsDark(color),
 			'has-custom-background-color': color ?? undefined,
 		}"
@@ -12,8 +13,8 @@
 		:data-task-id="task.id"
 		:data-is-overdue="isOverdue || undefined"
 		@click.exact="openTaskDetail()"
-		@click.ctrl="() => toggleTaskDone(task)"
-		@click.meta="() => toggleTaskDone(task)"
+		@click.ctrl="() => task.capabilities?.status && toggleTaskDone(task)"
+		@click.meta="() => task.capabilities?.status && toggleTaskDone(task)"
 	>
 		<img
 			v-if="coverImageBlobUrl"

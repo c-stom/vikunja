@@ -26,10 +26,10 @@ describe('project shares', () => {
 		expect(sdk.projectTeamsList).toHaveBeenCalledExactlyOnceWith({path: {project: 7}, query: {page: 1}, signal: expect.any(AbortSignal)})
 	})
 
-	it.each([undefined, -1, 3, '2', null])('defaults invalid permission %s to read', permission => {
+	it.each([undefined, -1, 4, '2', null])('defaults invalid permission %s to read', permission => {
 		expect(normalizeSharePermission(permission)).toBe(0)
 	})
-	it.each([0, 1, 2])('preserves permission %s', permission => {
+	it.each([0, 1, 2, 3])('preserves permission %s', permission => {
 		expect(normalizeSharePermission(permission)).toBe(permission)
 	})
 

@@ -79,7 +79,7 @@ func trashedTaskReadError(s *xorm.Session, a web.Auth, taskID int64, notFound er
 		return err
 	}
 
-	canRestore, err := trashedTaskAllows(s, a, trashed, (*Project).CanWrite)
+	canRestore, err := trashed.allowsStoredTaskOperation(s, a, taskDelete)
 	if err != nil && !IsErrProjectIsArchived(err) {
 		return err
 	}
@@ -122,7 +122,10 @@ func (t *Task) Restore(s *xorm.Session, a web.Auth) error {
 	if err != nil {
 		return err
 	}
-	can, err := trashedTaskAllows(s, a, locked, (*Project).CanWrite)
+	if err = (&Project{ID: locked.ProjectID}).CheckIsArchived(s); err != nil {
+		return err
+	}
+	can, err := locked.allowsStoredTaskOperation(s, a, taskDelete)
 	if err != nil {
 		return err
 	}
@@ -212,7 +215,7 @@ type TrashedTask struct {
 
 // GetTrashedTasks returns the trash of the auth, newest first.
 func GetTrashedTasks(s *xorm.Session, a web.Auth, page, perPage int) (trashed []*TrashedTask, total int64, err error) {
-	cond, access, err := trashedTasksCond(s, a, PermissionWrite)
+	cond, access, err := trashedTasksCond(s, a, PermissionEmployee)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -245,7 +248,7 @@ func GetTrashedTasks(s *xorm.Session, a web.Auth, page, perPage int) (trashed []
 		permission, _ := access.permission(task.ProjectID)
 		trashed = append(trashed, &TrashedTask{
 			Task:                 *task,
-			CanDeletePermanently: permission >= PermissionAdmin,
+			CanDeletePermanently: permission == PermissionAdmin,
 		})
 	}
 	return trashed, total, nil

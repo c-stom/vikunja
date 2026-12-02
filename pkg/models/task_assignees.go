@@ -74,6 +74,23 @@ func (t *Task) updateTaskAssignees(s *xorm.Session, assignees []*user.User, doer
 		t.Assignees = append(t.Assignees, &currentAssignees[i].User)
 	}
 
+	if t.SelfManagedByID != 0 && len(currentAssignees) > 0 {
+		same := len(assignees) == len(currentAssignees)
+		ids := map[int64]bool{}
+		for _, u := range currentAssignees {
+			ids[u.ID] = true
+		}
+		for _, u := range assignees {
+			if u == nil || !ids[u.ID] {
+				same = false
+			}
+		}
+		if !same {
+			if err := t.clearSelfManagement(s); err != nil {
+				return err
+			}
+		}
+	}
 	// If we don't have any new assignees, delete everything right away. Saves us some hassle.
 	if len(assignees) == 0 && len(t.Assignees) > 0 {
 		_, err = s.Where("task_id = ?", t.ID).
@@ -171,13 +188,22 @@ func (t *Task) setTaskAssignees(assignees []*user.User) {
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /tasks/{taskID}/assignees/{userID} [delete]
 func (la *TaskAssginee) Delete(s *xorm.Session, a web.Auth) (err error) {
-	if _, err = lockTaskForWrite(s, a, la.TaskID); err != nil {
+	if _, err = lockTaskForWrite(s, a, la.TaskID, taskAssign); err != nil {
 		return err
 	}
 
-	_, err = s.Delete(&TaskAssginee{TaskID: la.TaskID, UserID: la.UserID})
+	stored, err := GetTaskByIDSimple(s, la.TaskID)
 	if err != nil {
 		return err
+	}
+	deleted, err := s.Delete(&TaskAssginee{TaskID: la.TaskID, UserID: la.UserID})
+	if err != nil {
+		return err
+	}
+	if deleted > 0 && stored.SelfManagedByID != 0 {
+		if err = stored.clearSelfManagement(s); err != nil {
+			return err
+		}
 	}
 
 	err = updateProjectByTaskID(s, la.TaskID)
@@ -218,7 +244,7 @@ func (la *TaskAssginee) Delete(s *xorm.Session, a web.Auth) (err error) {
 // @Router /tasks/{taskID}/assignees [put]
 func (la *TaskAssginee) Create(s *xorm.Session, a web.Auth) (err error) {
 
-	locked, err := lockTaskForWrite(s, a, la.TaskID)
+	locked, err := lockTaskForWrite(s, a, la.TaskID, taskAssign)
 	if err != nil {
 		return err
 	}
@@ -227,6 +253,11 @@ func (la *TaskAssginee) Create(s *xorm.Session, a web.Auth) (err error) {
 		return
 	}
 
+	if locked.SelfManagedByID != 0 {
+		if err = locked.clearSelfManagement(s); err != nil {
+			return err
+		}
+	}
 	task := &Task{ID: la.TaskID}
 	return task.addNewAssigneeByID(s, la.UserID, project, a)
 }
@@ -381,7 +412,7 @@ type BulkAssignees struct {
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /tasks/{taskID}/assignees/bulk [post]
 func (ba *BulkAssignees) Create(s *xorm.Session, a web.Auth) (err error) {
-	task, err := lockTaskForWrite(s, a, ba.TaskID)
+	task, err := lockTaskForWrite(s, a, ba.TaskID, taskAssign)
 	if err != nil {
 		return
 	}

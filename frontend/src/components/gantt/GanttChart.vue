@@ -311,6 +311,7 @@ function transformTaskToGanttBar(node: GanttTaskTreeNode): GanttBarModel {
 		start: startDate,
 		end: endDate,
 		meta: {
+			editable: t.capabilities?.edit === true,
 			label: t.title,
 			projectTitle: getTaskProjectTitle(t),
 			task: t,
@@ -537,7 +538,7 @@ const parentGroupBands = computed(() => {
 
 function updateGanttTask(id: string, newStart: Date, newEnd: Date) {
 	const task = tasks.value.get(Number(id))
-	if (!task) return
+	if (!task || !task.capabilities?.edit) return
 
 	const update: ITaskPartialWithId = {
 		id: Number(id),
@@ -651,6 +652,7 @@ function clearCursor(barElement?: Element | null) {
 }
 
 function startDrag(bar: GanttBarModel, event: PointerEvent) {
+	if (bar.meta?.editable === false) return
 	event.preventDefault()
 	
 	isDragging.value = true
@@ -711,6 +713,7 @@ function startDrag(bar: GanttBarModel, event: PointerEvent) {
 }
 
 function startResize(bar: GanttBarModel, edge: 'start' | 'end', event: PointerEvent) {
+	if (bar.meta?.editable === false) return
 	event.preventDefault()
 	event.stopPropagation() // Prevent drag from triggering
 	

@@ -161,6 +161,9 @@ func (share *LinkSharing) toUser() *user.User {
 // @Router /projects/{project}/shares [put]
 func (share *LinkSharing) Create(s *xorm.Session, a web.Auth) (err error) {
 
+	if share.Permission == PermissionEmployee {
+		return ErrInvalidPermission{share.Permission}
+	}
 	err = share.Permission.isValid()
 	if err != nil {
 		return

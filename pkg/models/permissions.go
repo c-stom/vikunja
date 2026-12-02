@@ -34,10 +34,12 @@ const (
 	PermissionWrite
 	// Can manage a project, can do everything
 	PermissionAdmin
+	// PermissionEmployee grants self-management and assigned-task participation.
+	PermissionEmployee
 )
 
 func (r Permission) isValid() error {
-	if r != PermissionAdmin && r != PermissionRead && r != PermissionWrite {
+	if r != PermissionAdmin && r != PermissionRead && r != PermissionWrite && r != PermissionEmployee {
 		return ErrInvalidPermission{r}
 	}
 
@@ -74,8 +76,26 @@ func (r *Permission) UnmarshalJSON(data []byte) error {
 		*r = PermissionWrite
 	case 2:
 		*r = PermissionAdmin
+	case 3:
+		*r = PermissionEmployee
 	default:
 		return fmt.Errorf("invalid Permission %d", s)
 	}
 	return nil
+}
+
+// rank is deliberately independent of the stable API/storage identifiers.
+func (r Permission) rank() int {
+	switch r {
+	case PermissionRead:
+		return 0
+	case PermissionEmployee:
+		return 1
+	case PermissionWrite:
+		return 2
+	case PermissionAdmin:
+		return 3
+	default:
+		return -1
+	}
 }

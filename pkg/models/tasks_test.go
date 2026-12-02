@@ -218,6 +218,9 @@ func TestTask_Create(t *testing.T) {
 		s := db.NewSession()
 		defer s.Close()
 
+		_, grantErr := s.Insert(&ProjectUser{ProjectID: 6, UserID: usr.ID, Permission: PermissionWrite})
+		require.NoError(t, grantErr)
+
 		task := &Task{
 			Title:       "Lorem",
 			Description: "Lorem Ipsum Dolor",
@@ -349,11 +352,14 @@ func TestTask_Update(t *testing.T) {
 		s := db.NewSession()
 		defer s.Close()
 
+		_, err := s.Insert(&ProjectUser{ProjectID: 2, UserID: u.ID, Permission: PermissionWrite})
+		require.NoError(t, err)
+
 		task := &Task{
 			ID:        1,
 			ProjectID: 2,
 		}
-		err := task.Update(s, u)
+		err = task.Update(s, u)
 		require.NoError(t, err)
 		err = s.Commit()
 		require.NoError(t, err)
@@ -415,11 +421,14 @@ func TestTask_Update(t *testing.T) {
 		s := db.NewSession()
 		defer s.Close()
 
+		_, err := s.Insert(&ProjectUser{ProjectID: 2, UserID: u.ID, Permission: PermissionWrite})
+		require.NoError(t, err)
+
 		task := &Task{
 			ID:        1,
 			ProjectID: 2,
 		}
-		err := task.Update(s, u)
+		err = task.Update(s, u)
 		require.NoError(t, err)
 		err = s.Commit()
 		require.NoError(t, err)
@@ -438,12 +447,15 @@ func TestTask_Update(t *testing.T) {
 		s := db.NewSession()
 		defer s.Close()
 
+		_, err := s.Insert(&ProjectUser{ProjectID: 2, UserID: u.ID, Permission: PermissionWrite})
+		require.NoError(t, err)
+
 		task := &Task{
 			ID:        2,
 			Done:      true,
 			ProjectID: 2,
 		}
-		err := task.Update(s, u)
+		err = task.Update(s, u)
 		require.NoError(t, err)
 		err = s.Commit()
 		require.NoError(t, err)
@@ -616,11 +628,14 @@ func TestTask_Update(t *testing.T) {
 		s := db.NewSession()
 		defer s.Close()
 
+		_, err := s.Insert(&ProjectUser{ProjectID: 2, UserID: u.ID, Permission: PermissionWrite})
+		require.NoError(t, err)
+
 		task := &Task{
 			ID:        12,
 			ProjectID: 2, // From project 1
 		}
-		err := task.Update(s, u)
+		err = task.Update(s, u)
 		require.NoError(t, err)
 		err = s.Commit()
 		require.NoError(t, err)

@@ -165,7 +165,8 @@
 									:delay="isTouchDevice ? 300 : 1000"
 									:model-value="bucket.tasks"
 									:group="{name: 'tasks', put: shouldAcceptDrop(bucket) && !dragBucket}"
-									:disabled="!canWrite"
+									:disabled="!canMoveCards"
+									filter=".task-readonly"
 									:data-bucket-index="bucketIndex"
 									tag="ul"
 									:item-key="(task: TaskResponse) => `bucket${bucket.id}-task${task.id}`"
@@ -227,10 +228,11 @@
 									<template #item="{element: task}">
 										<li
 											class="task-item"
+											:class="{'task-readonly': !task.capabilities?.status}"
 											:data-task-id="task.id"
 										>
 											<span
-												v-if="canWrite && isTouchDevice"
+												v-if="task.capabilities?.status && isTouchDevice"
 												class="handle"
 												@click="openTask(task)"
 												@touchstart.passive="onHandleTouchStart"
@@ -461,10 +463,11 @@ const bucketDraggableComponentData = computed(() => ({
 const {currentProject: project} = useCurrentProject()
 const canWrite = computed(() =>
 	typeof project.value?.max_permission === 'number' &&
-	project.value.max_permission > Permissions.READ &&
+	(project.value.max_permission === Permissions.READ_WRITE || project.value.max_permission === Permissions.ADMIN) &&
 	props.view.bucket_configuration_mode === 'manual',
 )
-const canCreateTasks = computed(() => canWrite.value && projectId.value > 0)
+const canCreateTasks = computed(() => (canWrite.value || project.value?.max_permission === Permissions.EMPLOYEE) && projectId.value > 0)
+const canMoveCards = computed(() => canWrite.value || project.value?.max_permission === Permissions.EMPLOYEE)
 
 const isTouchDevice = ref(false)
 if (typeof window !== 'undefined') {

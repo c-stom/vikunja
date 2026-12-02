@@ -70,5 +70,5 @@ func (ltb *LabelTaskBulk) CanCreate(s *xorm.Session, a web.Auth) (bool, error) {
 // always the same check for either deleting or adding a label to a task
 func canDoLabelTask(s *xorm.Session, taskID int64, a web.Auth) (bool, error) {
 	// A user can add a label to a task if he can write to the task
-	return (&Task{ID: taskID}).CanUpdate(s, a)
+	return (&Task{ID: taskID}).CanWrite(s, a)
 }

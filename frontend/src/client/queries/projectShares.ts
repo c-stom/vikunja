@@ -14,7 +14,7 @@ export const projectShareKeys = {
 }
 
 export function normalizeSharePermission(permission: unknown): Permission {
-	return permission === PERMISSIONS.ADMIN || permission === PERMISSIONS.READ_WRITE ? permission : PERMISSIONS.READ
+	return permission === PERMISSIONS.EMPLOYEE || permission === PERMISSIONS.ADMIN || permission === PERMISSIONS.READ_WRITE ? permission : PERMISSIONS.READ
 }
 
 async function invalidateShares(client: QueryClient, projectId: number, kind: 'users' | 'teams') {

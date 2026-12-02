@@ -1997,6 +1997,9 @@ func TestTaskCollection_ReadAll(t *testing.T) {
 			if gotTasks, is := got.([]*Task); is {
 				for _, task := range gotTasks {
 					assert.NotEqual(t, int64(51), task.ID, "the soft-deleted task 51 must never appear in any result")
+					// Actor-dependent capabilities have separate authorization matrix coverage.
+					task.Capabilities = nil
+					task.assigneesLoaded = false
 				}
 			}
 			if diff, equal := messagediff.PrettyDiff(tt.want, got); !equal {

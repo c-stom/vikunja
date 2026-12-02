@@ -45,7 +45,7 @@ func (pa *projectAccess) permission(projectID int64) (Permission, bool) {
 // Binds the user id three times.
 const projectAccessCTE = `
 WITH grants (project_id, permission) AS (
-    SELECT project_id, MAX(permission)
+    SELECT project_id, CASE MAX(CASE permission WHEN 0 THEN 0 WHEN 3 THEN 1 WHEN 1 THEN 2 WHEN 2 THEN 3 ELSE 4 END) WHEN 0 THEN 0 WHEN 1 THEN 3 WHEN 2 THEN 1 WHEN 3 THEN 2 ELSE -1 END
     FROM (
         SELECT id AS project_id, 2 AS permission FROM projects WHERE owner_id = ?
         UNION ALL
@@ -71,7 +71,7 @@ func projectAccessSelect(includeTrashed bool) string {
 	}
 	return `
 SELECT id,
-    CASE WHEN MAX(permission) = 2 THEN 2
+    CASE WHEN MAX(CASE WHEN permission = 2 THEN 1 ELSE 0 END) = 1 THEN 2
          ELSE MAX(CASE WHEN nearest = 1 THEN permission END)
     END AS permission
 FROM (
@@ -91,7 +91,7 @@ func projectAccessQuery(includeTrashed bool) string {
 func projectAccessMinPermissionIDsQuery(includeTrashed bool) string {
 	return projectAccessCTE + `
 SELECT id FROM (` + projectAccessSelect(includeTrashed) + `) effective
-WHERE permission BETWEEN ? AND ?`
+WHERE CASE permission WHEN 0 THEN 0 WHEN 3 THEN 1 WHEN 1 THEN 2 WHEN 2 THEN 3 ELSE -1 END BETWEEN ? AND ?`
 }
 
 type projectAccessRow struct {
@@ -149,7 +149,7 @@ func (pa *projectAccess) cond(column string, minPermission Permission) builder.C
 	// matches every row, while In with an empty slice renders as 0=1.
 	ids := []int64{}
 	for _, id := range pa.sortedIDs {
-		if pa.permissions[id] >= minPermission {
+		if pa.permissions[id].rank() >= minPermission.rank() {
 			ids = append(ids, id)
 		}
 	}
@@ -161,7 +161,7 @@ func (pa *projectAccess) cond(column string, minPermission Permission) builder.C
 
 // The upper bound drops out-of-enum grants, like getProjectAccessForUser does.
 func (pa *projectAccess) condViaSubquery(column string, minPermission Permission) builder.Cond {
-	return builder.In(column, builder.Expr(projectAccessMinPermissionIDsQuery(pa.includeTrashed), pa.userID, pa.userID, pa.userID, int(minPermission), int(PermissionAdmin)))
+	return builder.In(column, builder.Expr(projectAccessMinPermissionIDsQuery(pa.includeTrashed), pa.userID, pa.userID, pa.userID, minPermission.rank(), PermissionAdmin.rank()))
 }
 
 // Includes projects inherited through a shared parent.
@@ -171,7 +171,7 @@ func accessibleProjectIDsCond(s *xorm.Session, a web.Auth, column string) (build
 
 func projectIDsWithPermissionCond(s *xorm.Session, a web.Auth, column string, minPermission Permission) (builder.Cond, error) {
 	if share, ok := a.(*LinkSharing); ok {
-		if share.Permission < minPermission {
+		if share.Permission == PermissionEmployee || share.Permission.rank() < minPermission.rank() {
 			return builder.In(column, []int64{}), nil
 		}
 		return builder.Eq{column: share.ProjectID}, nil

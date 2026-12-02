@@ -1,4 +1,5 @@
 import {computed} from 'vue'
+import {PERMISSIONS} from '@/constants/permissions'
 import {useRouter} from 'vue-router'
 import type {Task, Label} from '@/client/generated'
 import {
@@ -8,7 +9,7 @@ import {
 	useAddTaskLabelMutation,
 } from '@/client/queries/taskMutations'
 import {ensureLabels, refreshLabels, getLabelByExactTitle, useCreateLabelMutation} from '@/client/queries/labels'
-import {ensureProjects, findProjectByExactTitle} from '@/client/queries/projects'
+import {ensureProjects, findProjectByExactTitle, getCachedProject} from '@/client/queries/projects'
 import {searchProjectUsers} from '@/client/queries/userSearch'
 import {useAuthStore} from '@/stores/auth'
 import {useConfigStore} from '@/stores/config'
@@ -97,6 +98,10 @@ export function useQuickAddTask() {
 			projectId: input.project_id ?? 0,
 		})
 		assertClientRequestContext(context)
+		const employee = getCachedProject(project_id)?.max_permission === PERMISSIONS.EMPLOYEE
+		if (employee && !magicOnly && parsed.assignees.length) {
+			throw new Error('Employees can only create tasks assigned to themselves.')
+		}
 		const matches = magicOnly ? [] : await Promise.all(parsed.assignees.map(async match => {
 			const users = await searchProjectUsers(project_id, match)
 			const query = match.toLowerCase()
@@ -133,12 +138,12 @@ export function useQuickAddTask() {
 
 	async function finishTask(task: Task, built: Awaited<ReturnType<typeof build>>, context: ClientRequestContext) {
 		assertClientRequestContext(context)
-		await runWrites(built.task.assignees ?? [], user => {
+		await runWrites(task.self_managed_by_id ? [] : built.task.assignees ?? [], user => {
 			assertClientRequestContext(context)
 			return addAssignee.mutateAsync({taskId: task.id!, user: {...user, id: user.id!}})
 		}, config.concurrent_writes)
 		return addLabelsToTask(
-			{task: {...task, assignees: built.task.assignees}, parsedLabels: built.parsedLabels},
+			{task: {...task, assignees: task.self_managed_by_id ? task.assignees : built.task.assignees}, parsedLabels: built.parsedLabels},
 			context,
 		)
 	}

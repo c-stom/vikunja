@@ -25,15 +25,14 @@ import (
 func (rel *TaskRelation) CanDelete(s *xorm.Session, a web.Auth) (bool, error) {
 	// A user can delete a relation if it can update the base task
 	baseTask := &Task{ID: rel.TaskID}
-	can, err := baseTask.CanUpdate(s, a)
+	can, err := baseTask.CanWrite(s, a)
 	if err != nil || !can {
 		return false, err
 	}
 
 	// Deletion also changes the other task's relation set.
 	otherTask := &Task{ID: rel.OtherTaskID}
-	can, _, err = otherTask.CanRead(s, a)
-	return can, err
+	return rel.canAccessOtherTask(s, a, otherTask)
 }
 
 // CanCreate checks if a user can create a new relation between two relations
@@ -45,16 +44,28 @@ func (rel *TaskRelation) CanCreate(s *xorm.Session, a web.Auth) (bool, error) {
 
 	// Needs have write access to the base task and at least read access to the other task
 	baseTask := &Task{ID: rel.TaskID}
-	has, err := baseTask.CanUpdate(s, a)
+	has, err := baseTask.CanWrite(s, a)
 	if err != nil || !has {
 		return false, err
 	}
 
 	// We explicitly don't check if the two tasks are on the same project.
 	otherTask := &Task{ID: rel.OtherTaskID}
-	has, _, err = otherTask.CanRead(s, a)
+	return rel.canAccessOtherTask(s, a, otherTask)
+}
+
+func (rel *TaskRelation) canAccessOtherTask(s *xorm.Session, a web.Auth, other *Task) (bool, error) {
+	base, err := getTaskByIDForAuth(s, a, rel.TaskID)
 	if err != nil {
 		return false, err
 	}
-	return has, nil
+	capabilities, err := base.taskCapabilities(s, a)
+	if err != nil {
+		return false, err
+	}
+	if !capabilities.Assign {
+		return other.CanWrite(s, a)
+	}
+	can, _, err := other.CanRead(s, a)
+	return can, err
 }

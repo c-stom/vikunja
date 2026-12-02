@@ -565,6 +565,7 @@
         "title": "Permission",
         "read": "Read only",
         "readWrite": "Read & write",
+        "employee": "Employee",
         "admin": "Admin"
       },
       "attributes": {

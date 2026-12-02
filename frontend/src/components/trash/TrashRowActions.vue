@@ -1,6 +1,7 @@
 <template>
 	<span class="trash-row-actions">
 		<BaseButton
+			v-if="canRestore"
 			v-tooltip="$t('trash.restore')"
 			v-cy="restoreCy"
 			:data-trash-action="TRASH_ROW_ACTION.restore"
@@ -38,12 +39,13 @@ export type RowAction = typeof TRASH_ROW_ACTION[keyof typeof TRASH_ROW_ACTION]
 <script setup lang="ts">
 import BaseButton from '@/components/base/BaseButton.vue'
 
-defineProps<{
+withDefaults(defineProps<{
+ canRestore?: boolean,
 	pending: boolean,
 	canDeleteForever: boolean,
 	restoreCy: string,
 	deleteForeverCy: string,
-}>()
+}>(), {canRestore: true})
 
 const emit = defineEmits<{
 	restore: [],

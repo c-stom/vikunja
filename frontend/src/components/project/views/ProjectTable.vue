@@ -330,7 +330,7 @@
 					</div>
 
 					<AddTask
-						v-if="canWrite"
+						v-if="canWrite || project?.max_permission === Permissions.EMPLOYEE"
 						class="table-view__add-task d-print-none"
 						:autofocus="false"
 					/>
@@ -390,7 +390,7 @@ const projectList = useProjects()
 const {currentProject: project} = useCurrentProject()
 
 const canWrite = computed(() => typeof project.value?.max_permission === 'number' &&
-	project.value.max_permission > Permissions.READ &&
+	(project.value.max_permission === Permissions.READ_WRITE || project.value.max_permission === Permissions.ADMIN) &&
 	project.value.id > 0 &&
 	!project.value.is_archived)
 

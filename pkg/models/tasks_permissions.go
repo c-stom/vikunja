@@ -17,25 +17,40 @@
 package models
 
 import (
+	"code.vikunja.io/api/pkg/user"
 	"code.vikunja.io/api/pkg/web"
 	"xorm.io/xorm"
 )
 
 // CanDelete checks if the user can delete an task
 func (t *Task) CanDelete(s *xorm.Session, a web.Auth) (bool, error) {
-	return t.canDoTask(s, a)
+	return t.allowsTaskOperation(s, a, taskDelete)
 }
 
 // CanUpdate determines if a user has the permission to update a project task
 func (t *Task) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
-	return t.canDoTask(s, a)
+	return t.allowsTaskOperation(s, a, taskStatus)
 }
 
 // CanCreate determines if a user has the permission to create a project task
 func (t *Task) CanCreate(s *xorm.Session, a web.Auth) (bool, error) {
 	// A user can do a task if he has write acces to its project
 	l := &Project{ID: t.ProjectID}
-	return l.CanWrite(s, a)
+	can, err := l.CanWrite(s, a)
+	if err != nil || can {
+		return can, err
+	}
+	if _, ok := a.(*user.User); !ok {
+		return false, nil
+	}
+	can, permission, err := l.CanRead(s, a)
+	if err != nil || !can || Permission(permission) != PermissionEmployee {
+		return false, err
+	}
+	if err = l.CheckIsArchived(s); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // CanRead determines if a user can read a task
@@ -58,7 +73,7 @@ func (t *Task) CanRead(s *xorm.Session, a web.Auth) (canRead bool, maxPermission
 
 // CanWrite checks if a user has write access to a task
 func (t *Task) CanWrite(s *xorm.Session, a web.Auth) (canWrite bool, err error) {
-	return t.canDoTask(s, a)
+	return t.allowsTaskOperation(s, a, taskEdit)
 }
 
 func (t *Task) canDoTrashedTask(s *xorm.Session, a web.Auth, can func(*Project, *xorm.Session, web.Auth) (bool, error)) (bool, error) {
@@ -84,10 +99,18 @@ func trashedTaskAllows(s *xorm.Session, a web.Auth, trashed *Task, can func(*Pro
 
 // CanRestore checks whether the auth may restore the trashed task.
 func (t *Task) CanRestore(s *xorm.Session, a web.Auth) (bool, error) {
-	can, err := t.canDoTrashedTask(s, a, (*Project).CanWrite)
+	trashed, err := getReadableTrashedTask(s, a, t.ID)
 	if IsErrTaskDoesNotExist(err) {
 		return false, taskRestoreError(s, a, t.ID, err)
 	}
+	if err != nil {
+		return false, err
+	}
+	if err = (&Project{ID: trashed.ProjectID}).CheckIsArchived(s); err != nil {
+		return false, err
+	}
+	can, err := trashed.allowsStoredTaskOperation(s, a, taskDelete)
+	*t = *trashed
 	return can, err
 }
 
@@ -98,28 +121,4 @@ func (t *Task) CanDeletePermanently(s *xorm.Session, a web.Auth) (bool, error) {
 		return false, nil
 	}
 	return t.canDoTrashedTask(s, a, (*Project).IsAdmin)
-}
-
-// Helper function to check if a user can do stuff on a project task
-func (t *Task) canDoTask(s *xorm.Session, a web.Auth) (bool, error) {
-	ot, err := getTaskByIDForAuth(s, a, t.ID)
-	if err != nil {
-		return false, err
-	}
-
-	// Check if we're moving the task into a different project to check if the user has sufficient permissions for that on the new project
-	if t.ProjectID != 0 && t.ProjectID != ot.ProjectID {
-		newProject := &Project{ID: t.ProjectID}
-		can, err := newProject.CanWrite(s, a)
-		if err != nil {
-			return false, err
-		}
-		if !can {
-			return false, ErrGenericForbidden{}
-		}
-	}
-
-	// A user can do a task if it has write acces to its project
-	l := &Project{ID: ot.ProjectID}
-	return l.CanWrite(s, a)
 }

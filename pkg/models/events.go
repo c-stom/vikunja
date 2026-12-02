@@ -17,6 +17,8 @@
 package models
 
 import (
+	"encoding/json"
+
 	"code.vikunja.io/api/pkg/user"
 )
 
@@ -670,3 +672,57 @@ type AdminInviteLinkDeletedEvent struct {
 }
 
 func (e *AdminInviteLinkDeletedEvent) Name() string { return "admin.invite_link.deleted" }
+
+func (t *TaskCreatedEvent) MarshalJSON() ([]byte, error) {
+	type plain TaskCreatedEvent
+	payload := plain(*t)
+	payload.Task = taskWithoutCapabilities(t.Task)
+	return json.Marshal(payload)
+}
+
+func (t *TaskUpdatedEvent) MarshalJSON() ([]byte, error) {
+	type plain TaskUpdatedEvent
+	payload := plain(*t)
+	payload.Task = taskWithoutCapabilities(t.Task)
+	return json.Marshal(payload)
+}
+
+func (t *TaskDeletedEvent) MarshalJSON() ([]byte, error) {
+	type plain TaskDeletedEvent
+	payload := plain(*t)
+	payload.Task = taskWithoutCapabilities(t.Task)
+	return json.Marshal(payload)
+}
+
+func (t *TaskRestoredEvent) MarshalJSON() ([]byte, error) {
+	type plain TaskRestoredEvent
+	payload := plain(*t)
+	payload.Task = taskWithoutCapabilities(t.Task)
+	return json.Marshal(payload)
+}
+
+func (t *TaskPurgedEvent) MarshalJSON() ([]byte, error) {
+	type plain TaskPurgedEvent
+	payload := plain(*t)
+	payload.Task = taskWithoutCapabilities(t.Task)
+	return json.Marshal(payload)
+}
+
+func taskWithoutCapabilities(t *Task) *Task {
+	if t == nil {
+		return nil
+	}
+	snapshot := *t
+	snapshot.Capabilities = nil
+	return &snapshot
+}
+
+func (t *TasksBatchCreatedEvent) MarshalJSON() ([]byte, error) {
+	type plain TasksBatchCreatedEvent
+	payload := plain(*t)
+	payload.Tasks = make([]*Task, len(t.Tasks))
+	for i, task := range t.Tasks {
+		payload.Tasks[i] = taskWithoutCapabilities(task)
+	}
+	return json.Marshal(payload)
+}

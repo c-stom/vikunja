@@ -30,7 +30,7 @@
 					class="has-overflow"
 				>
 					<AddTask
-						v-if="!project?.is_archived && canWrite"
+						v-if="!project?.is_archived && canCreateTasks"
 						ref="addTaskRef"
 						class="list-view__add-task d-print-none"
 						@tasksAdded="updateTaskList"
@@ -39,7 +39,7 @@
 					<Nothing v-if="ctaVisible && tasks.length === 0 && !loading">
 						{{ $t('project.list.empty') }}
 						<ButtonLink
-							v-if="(project?.id ?? 0) > 0 && canWrite"
+							v-if="(project?.id ?? 0) > 0 && canCreateTasks"
 							@click="focusNewTaskInput()"
 						>
 							{{ $t('project.list.newTaskCta') }}
@@ -52,6 +52,7 @@
 						:group="taskDragGroup"
 						:disabled="!canDragTasks || !isPositionSorting"
 						item-key="id"
+						filter=".task-readonly"
 						tag="ul"
 						:component-data="{
 							class: {
@@ -72,7 +73,8 @@
 							<SingleTaskInProject
 								:ref="(el) => setTaskRef(el as InstanceType<typeof SingleTaskInProject> | null, index)"
 								:show-list-color="false"
-								:can-mark-as-done="canWrite || isPseudoProject"
+								:can-mark-as-done="t.capabilities?.status === true"
+								:class="{'task-readonly': !t.capabilities?.status}"
 								:the-task="t"
 								:all-tasks="allTasks"
 								@taskUpdated="updateTasks"
@@ -186,18 +188,18 @@ const isPositionSorting = computed(() => 'position' in sortByParam.value)
 
 const canWrite = computed(() => {
 	return typeof project.value?.max_permission === 'number' &&
-		project.value.max_permission > Permissions.READ &&
+		(project.value.max_permission === Permissions.READ_WRITE || project.value.max_permission === Permissions.ADMIN) &&
 		project.value.id > 0
 })
 
-const isPseudoProject = computed(() => isSavedFilterProject(project.value) || project.value?.id === -1)
 
 onMounted(async () => {
 	await nextTick()
 	ctaVisible.value = true
 })
 
-const canDragTasks = computed(() => canWrite.value || isSavedFilterProject(project.value))
+const canCreateTasks = computed(() => canWrite.value || project.value?.max_permission === Permissions.EMPLOYEE)
+const canDragTasks = computed(() => canCreateTasks.value || isSavedFilterProject(project.value))
 
 const isTouchDevice = ref(false)
 if (typeof window !== 'undefined') {

@@ -62,7 +62,7 @@ func (tp *TaskPosition) TableName() string {
 
 func (tp *TaskPosition) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
 	t := &Task{ID: tp.TaskID}
-	can, err := t.CanUpdate(s, a)
+	can, err := t.allowsTaskOperation(s, a, taskStatus)
 	if err != nil {
 		return false, err
 	}
@@ -87,7 +87,7 @@ func (tp *TaskPosition) CanUpdate(s *xorm.Session, a web.Auth) (bool, error) {
 }
 
 func lockTaskInView(s *xorm.Session, a web.Auth, view *ProjectView, taskID int64) error {
-	if _, err := lockTaskForWrite(s, a, taskID); err != nil {
+	if _, err := lockTaskForWrite(s, a, taskID, taskStatus); err != nil {
 		return err
 	}
 	fits, err := taskFitsView(s, a, view, taskID)

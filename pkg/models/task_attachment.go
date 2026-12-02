@@ -89,7 +89,7 @@ func (ta *TaskAttachment) NewAttachment(s *xorm.Session, f io.ReadSeeker, realna
 	ta.CreatedBy, err = GetUserOrLinkShareUser(s, a)
 	if err == nil {
 		// After the upload, so a slow upload doesn't hold the task row lock.
-		_, err = lockTaskForWrite(s, a, ta.TaskID)
+		_, err = lockTaskForWrite(s, a, ta.TaskID, taskParticipate)
 	}
 	if err != nil {
 		// remove the  uploaded file if adding it to the db fails
@@ -589,7 +589,7 @@ func (ta *TaskAttachment) Delete(s *xorm.Session, a web.Auth) error {
 	if err != nil && !files.IsErrFileDoesNotExist(err) {
 		return err
 	}
-	if _, err := lockTaskForWrite(s, a, ta.TaskID); err != nil {
+	if _, err := lockTaskForWrite(s, a, ta.TaskID, taskParticipate); err != nil {
 		return err
 	}
 

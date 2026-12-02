@@ -47,7 +47,7 @@
 						<Icon icon="star" />
 					</span>
 					<span
-						v-if="canEditOrder && project.id > 0 && typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
+						v-if="canEditOrder && project.id > 0 && typeof project.max_permission === 'number' && (project.max_permission === PERMISSIONS.READ_WRITE || project.max_permission === PERMISSIONS.ADMIN)"
 						class="icon menu-item-icon handle drag-handle"
 						@mousedown.stop
 						@click.stop.prevent
@@ -76,7 +76,7 @@
 				<Icon :icon="project.is_favorite ? 'star' : ['far', 'star']" />
 			</BaseButton>
 			<ProjectSettingsDropdown
-				v-if="typeof project.max_permission === 'number' && project.max_permission > PERMISSIONS.READ"
+				v-if="typeof project.max_permission === 'number' && (project.max_permission === PERMISSIONS.READ_WRITE || project.max_permission === PERMISSIONS.ADMIN)"
 				class="menu-list-dropdown"
 				:project="project"
 			>
@@ -188,7 +188,7 @@ const isDropTarget = computed(() => {
 	// The actual drop logic will handle the case when it's the same project (no-op)
 	return props.project.id > 0
 		&& typeof props.project.max_permission === 'number'
-		&& props.project.max_permission > PERMISSIONS.READ
+		&& (props.project.max_permission === PERMISSIONS.READ_WRITE || props.project.max_permission === PERMISSIONS.ADMIN)
 })
 
 const projectList = useProjects()
@@ -221,7 +221,7 @@ const canToggleFavorite = computed(() => {
 	if (isFavoritesPseudoProject(props.project)) return false
 	if (props.project.id > 0) {
 		return typeof props.project.max_permission === 'number' &&
-			props.project.max_permission > PERMISSIONS.READ
+			(props.project.max_permission === PERMISSIONS.READ_WRITE || props.project.max_permission === PERMISSIONS.ADMIN)
 	}
 	// Saved filters (negative IDs except -1)
 	return isSavedFilterProject(props.project)

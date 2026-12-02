@@ -192,8 +192,11 @@ type Task struct {
 	Reactions ReactionMap `xorm:"-" json:"reactions" readOnly:"true" doc:"Reactions on this task. Only present when requested via the reactions expand option."`
 
 	// The user who initially created the task.
-	CreatedBy   *user.User `xorm:"-" json:"created_by" valid:"-" readOnly:"true" doc:"The user who created this task. Set by the server."`
-	CreatedByID int64      `xorm:"bigint not null" json:"-"` // ID of the user who put that task on the project
+	CreatedBy       *user.User        `xorm:"-" json:"created_by" valid:"-" readOnly:"true" doc:"The user who created this task. Set by the server."`
+	SelfManagedByID int64             `xorm:"bigint not null default 0" json:"self_managed_by_id" readOnly:"true" doc:"The user allowed to self-manage this task; zero means management-controlled. Set by the server."`
+	assigneesLoaded bool              `xorm:"-" json:"-"`
+	Capabilities    *TaskCapabilities `xorm:"-" json:"capabilities,omitempty" readOnly:"true" doc:"Actions allowed for the current authenticated user. Never accepted as authorization input."`
+	CreatedByID     int64             `xorm:"bigint not null" json:"-"` // ID of the user who put that task on the project
 
 	// Null for tasks soft-deleted before this was tracked.
 	DeletedBy   *user.User `xorm:"-" json:"deleted_by,omitempty" readOnly:"true" doc:"The user who moved this task to the trash. Only present on soft-deleted tasks, and absent there for tasks deleted before this was recorded."`
@@ -432,14 +435,18 @@ func lockingSession(s *xorm.Session) *xorm.Session {
 }
 
 // Serialize with task movers because Can* checks read the task without a lock.
-func lockTaskForWrite(s *xorm.Session, a web.Auth, taskID int64) (task Task, err error) {
+func lockTaskForWrite(s *xorm.Session, a web.Auth, taskID int64, operations ...taskOperation) (task Task, err error) {
 	task, err = GetTaskSimple(lockingSession(s), &Task{ID: taskID})
 	if err != nil {
 		return Task{}, err
 	}
 	db.Forget(s, taskMemoKey(taskID))
 
-	can, err := (&Project{ID: task.ProjectID}).CanWrite(s, a)
+	op := taskEdit
+	if len(operations) > 0 {
+		op = operations[0]
+	}
+	can, err := task.allowsStoredTaskOperation(s, a, op)
 	if err != nil {
 		return Task{}, err
 	}
@@ -473,7 +480,7 @@ func lockViewsAndTasksForWrite(s *xorm.Session, a web.Auth, taskIDs []int64, pro
 	orderedIDs := slices.Clone(taskIDs)
 	slices.Sort(orderedIDs)
 	for _, id := range slices.Compact(orderedIDs) {
-		task, err := lockTaskForWrite(s, a, id)
+		task, err := lockTaskForWrite(s, a, id, taskStatus)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -641,6 +648,10 @@ func addIsUnreadToTasks(s *xorm.Session, taskIDs []int64, taskMap map[int64]*Tas
 
 // Get all assignees
 func addAssigneesToTasks(s *xorm.Session, taskIDs []int64, taskMap map[int64]*Task) (err error) {
+	for _, task := range taskMap {
+		task.assigneesLoaded = true
+		task.Assignees = nil
+	}
 	taskAssignees, err := getRawTaskAssigneesForTasks(s, taskIDs)
 	if err != nil {
 		return
@@ -924,6 +935,11 @@ func addMoreInfoToTasks(s *xorm.Session, taskMap map[int64]*Task, a web.Auth, vi
 	// Add all objects to their tasks
 	for _, task := range taskMap {
 
+		capabilities, capErr := task.taskCapabilities(s, a)
+		if capErr == nil {
+			task.Capabilities = capabilities
+		}
+
 		// Make created by user objects
 		if createdBy, has := users[task.CreatedByID]; has {
 			task.CreatedBy = createdBy
@@ -1188,6 +1204,14 @@ func createTasksInViews(s *xorm.Session, projectID int64, tasks []*Task, a web.A
 		return err
 	}
 
+	employee, err := initializeTaskOwnership(s, a, p, tasks)
+	if err != nil {
+		return err
+	}
+	if employee {
+		updateAssignees = true
+	}
+
 	err = setNewTaskIndexes(s, projectID, tasks)
 	if err != nil {
 		return err
@@ -1249,6 +1273,11 @@ func createTasksInViews(s *xorm.Session, projectID int64, tasks []*Task, a web.A
 			if err := subscribeUserImplicitly(s, SubscriptionEntityTask, t.ID, createdBy); err != nil {
 				return err
 			}
+		}
+
+		t.Capabilities, err = t.taskCapabilities(s, a)
+		if err != nil {
+			return err
 		}
 
 		events.DispatchOnCommit(s, &TaskCreatedEvent{
@@ -1422,6 +1451,16 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 
 	if t.ProjectID == 0 {
 		t.ProjectID = ot.ProjectID
+	}
+
+	if err := t.authorizeTaskChanges(s, a, &ot, fields); err != nil {
+		return err
+	}
+	if t.ProjectID != ot.ProjectID {
+		if err := t.clearSelfManagement(s); err != nil {
+			return err
+		}
+		ot.SelfManagedByID = 0
 	}
 
 	// Get the stored reminders
@@ -1800,6 +1839,11 @@ func (t *Task) updateSingleTaskInViews(s *xorm.Session, a web.Auth, fields []str
 		return err
 	}
 	t.Updated = nt.Updated
+	t.SelfManagedByID = nt.SelfManagedByID
+	t.Capabilities, err = t.taskCapabilities(s, a)
+	if err != nil {
+		return err
+	}
 
 	events.DispatchOnCommit(s, &TaskUpdatedEvent{
 		Task: t,
@@ -2267,8 +2311,21 @@ func updateTaskLastUpdated(s *xorm.Session, task *Task) error {
 // @Failure 500 {object} models.Message "Internal error"
 // @Router /tasks/{id} [delete]
 func (t *Task) Delete(s *xorm.Session, a web.Auth) (err error) {
+	if can, checkErr := t.allowsTaskOperation(s, a, taskDelete); checkErr != nil || !can {
+		if checkErr != nil {
+			return checkErr
+		}
+		return ErrGenericForbidden{}
+	}
 	if _, _, err = lockViewsAndTasksForWrite(s, a, []int64{t.ID}); err != nil {
 		return err
+	}
+
+	if can, err := t.allowsTaskOperation(s, a, taskDelete); err != nil || !can {
+		if err != nil {
+			return err
+		}
+		return ErrGenericForbidden{}
 	}
 
 	// duplicate the task for the event

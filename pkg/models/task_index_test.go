@@ -197,6 +197,8 @@ func TestTaskIndexesAreNeverReused(t *testing.T) {
 func TestTaskIndexReservationRollsBackWithTaskChanges(t *testing.T) {
 	db.LoadAndAssertFixtures(t)
 	s := db.NewSession()
+	_, grantErr := s.Insert(&ProjectUser{ProjectID: 2, UserID: 1, Permission: PermissionWrite})
+	require.NoError(t, grantErr)
 	move := &Task{ID: 12, ProjectID: 2, CoverImageAttachmentID: 999}
 	err := move.Update(s, &user.User{ID: 1})
 	var attachmentErr *ErrAttachmentDoesNotBelongToTask
@@ -226,6 +228,7 @@ func TestTaskIndexReservationRollsBackWithTaskChanges(t *testing.T) {
 func TestTaskIndexAliases(t *testing.T) {
 	t.Run("move records the retired address", func(t *testing.T) {
 		db.LoadAndAssertFixtures(t)
+		grantTaskIndexDestination(t)
 		s := db.NewSession()
 		defer s.Close()
 
@@ -277,6 +280,7 @@ func TestTaskIndexAliases(t *testing.T) {
 
 	t.Run("alias records the latest holder", func(t *testing.T) {
 		db.LoadAndAssertFixtures(t)
+		grantTaskIndexDestination(t)
 		s := db.NewSession()
 		defer s.Close()
 
@@ -294,6 +298,7 @@ func TestTaskIndexAliases(t *testing.T) {
 
 	t.Run("soft deletion retains aliases and counters", func(t *testing.T) {
 		db.LoadAndAssertFixtures(t)
+		grantTaskIndexDestination(t)
 		moveSession := db.NewSession()
 		moved := &Task{ID: 12, ProjectID: 2}
 		require.NoError(t, moved.Update(moveSession, &user.User{ID: 1}))
@@ -316,4 +321,13 @@ func TestTaskIndexAliases(t *testing.T) {
 		require.True(t, has)
 		assert.Equal(t, int64(3), counter.LastIndex)
 	})
+}
+
+func grantTaskIndexDestination(t *testing.T) {
+	t.Helper()
+	s := db.NewSession()
+	defer s.Close()
+	_, err := s.Insert(&ProjectUser{ProjectID: 2, UserID: 1, Permission: PermissionWrite})
+	require.NoError(t, err)
+	require.NoError(t, s.Commit())
 }

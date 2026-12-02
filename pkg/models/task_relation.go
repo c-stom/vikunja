@@ -245,6 +245,13 @@ func (rel *TaskRelation) lockTasks(s *xorm.Session, a web.Auth) error {
 			return ErrGenericForbidden{}
 		}
 	}
+	can, err := rel.canAccessOtherTask(s, a, &Task{ID: rel.OtherTaskID})
+	if err != nil {
+		return err
+	}
+	if !can {
+		return ErrGenericForbidden{}
+	}
 	return nil
 }
 

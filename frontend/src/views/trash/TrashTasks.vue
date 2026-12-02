@@ -48,6 +48,7 @@
 						</span>
 						<TrashRowActions
 							:pending="isPending(task.id)"
+							:can-restore="task.capabilities?.delete === true"
 							:can-delete-forever="task.can_delete_permanently"
 							restore-cy="restoreTask"
 							delete-forever-cy="deleteTaskForever"

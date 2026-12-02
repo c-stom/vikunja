@@ -48,8 +48,7 @@ func (td *TaskDuplicate) CanCreate(s *xorm.Session, a web.Auth) (canCreate bool,
 	}
 
 	// Need write access on the project to create tasks in it
-	p := &Project{ID: originalTask.ProjectID}
-	return p.CanWrite(s, a)
+	return originalTask.allowsStoredTaskOperation(s, a, taskDelete)
 }
 
 // Create duplicates a task
@@ -68,6 +67,13 @@ func (td *TaskDuplicate) Create(s *xorm.Session, doer web.Auth) (err error) {
 	_, views, err := lockViewsAndTasksForWrite(s, doer, []int64{td.TaskID})
 	if err != nil {
 		return err
+	}
+
+	if can, err := td.CanCreate(s, doer); err != nil || !can {
+		if err != nil {
+			return err
+		}
+		return ErrGenericForbidden{}
 	}
 
 	// Get the original task with all details

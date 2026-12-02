@@ -20,6 +20,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strconv"
 
 	"code.vikunja.io/api/pkg/db"
@@ -113,6 +114,19 @@ func RegisterTaskRoutes(api huma.API) {
 	}, tasksUpdate)
 
 	Register(api, huma.Operation{
+		OperationID: "patch-tasks-read",
+		Summary:     "Update a task (partial)",
+		Description: "Applies JSON Patch or JSON Merge Patch atomically to the locked task. Employee changes are limited by task capabilities.",
+		Method:      "PATCH", Path: "/tasks/{task}", Tags: tags,
+		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{
+			"application/json-patch+json":       {Schema: api.OpenAPI().Components.Schemas.Schema(reflect.TypeOf([]taskPatchOperation{}), true, "")},
+			"application/merge-patch+json":      {Schema: &huma.Schema{Type: "object", AdditionalProperties: true}},
+			"application/merge-patch+shorthand": {Schema: &huma.Schema{Type: "string"}},
+		}},
+		SkipValidateBody: true,
+	}, tasksPatch)
+
+	Register(api, huma.Operation{
 		OperationID: "tasks-delete",
 		Summary:     "Delete a task",
 		Description: "Moves a task to the trash. Requires write access to its project. Trashed tasks can be restored for 30 days before they are deleted permanently.",
@@ -150,7 +164,7 @@ func tasksRead(ctx context.Context, in *struct {
 	}
 	body := &taskReadOneBody{Task: *task, MaxPermission: models.Permission(maxPermission)}
 	convertTasksToMarkdown(ctx, &body.Task)
-	return conditionalReadResponse(&in.Params, body, task.Updated, maxPermission)
+	return conditionalReadResponse(&in.Params, body, task.Updated, taskCapabilityFingerprint(task, maxPermission))
 }
 
 type taskReadByIndexResponse struct {
@@ -186,7 +200,7 @@ func tasksReadByIndex(ctx context.Context, in *struct {
 	if err == nil {
 		body := &taskReadOneBody{Task: *task, MaxPermission: models.Permission(maxPermission)}
 		convertTasksToMarkdown(ctx, &body.Task)
-		response, err := conditionalReadResponse(&in.Params, body, task.Updated, maxPermission)
+		response, err := conditionalReadResponse(&in.Params, body, task.Updated, taskCapabilityFingerprint(task, maxPermission))
 		if err != nil {
 			return nil, err
 		}
@@ -322,4 +336,49 @@ func resolveProjectIdentifier(a web.Auth, raw string) (int64, error) {
 		return 0, translateDomainError(err)
 	}
 	return project.ID, nil
+}
+
+type taskPatchResponse struct {
+	Status int
+	Body   *models.Task
+}
+
+func tasksPatch(ctx context.Context, in *struct {
+	ID          int64  `path:"task"`
+	ContentType string `header:"Content-Type"`
+	RawBody     []byte
+}) (*taskPatchResponse, error) {
+	a, err := authFromCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	patch := &models.TaskPatch{TaskID: in.ID, Patch: in.RawBody, ContentType: in.ContentType, Prepare: func(task *models.Task) error { return convertToHTML(ctx, &task.Description) }}
+	if err = handler.DoUpdate(ctx, patch, a); err != nil {
+		return nil, translateDomainError(err)
+	}
+	convertTasksToMarkdown(ctx, patch.Task)
+	if patch.Unchanged {
+		return &taskPatchResponse{Status: http.StatusNotModified}, nil
+	}
+	return &taskPatchResponse{Status: http.StatusOK, Body: patch.Task}, nil
+}
+
+type taskPatchOperation struct {
+	Op    string `json:"op" enum:"add,remove,replace,move,copy,test"`
+	Path  string `json:"path"`
+	From  string `json:"from,omitempty"`
+	Value any    `json:"value,omitempty"`
+}
+
+func taskCapabilityFingerprint(t *models.Task, permission int) int {
+	if t.Capabilities == nil {
+		return permission
+	}
+	c := t.Capabilities
+	for bit, allowed := range []bool{c.Edit, c.Status, c.Delete, c.Assign, c.Participate, c.MoveProject} {
+		if allowed {
+			permission |= 1 << (bit + 3)
+		}
+	}
+	return permission
 }
