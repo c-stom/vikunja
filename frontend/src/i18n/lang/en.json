@@ -145,6 +145,9 @@
       "updateEmailCancelSuccess": "The email change was cancelled.",
       "updateEmailConfirmed": "Your new email address is confirmed.",
       "general": {
+        "homeBoard": "Board to open on startup",
+        "homeBoardView": "Kanban view",
+        "homeBoardDescription": "Open this board when you enter Vikunja. Clear the project to use the overview. Direct task links still open the task.",
         "title": "General Settings",
         "name": "My Name",
         "newName": "The new name",

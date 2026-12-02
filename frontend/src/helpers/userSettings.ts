@@ -15,6 +15,8 @@ import {RELATION_KIND} from '@/types/IRelationKind'
 import {REMINDER_PERIOD_RELATIVE_TO_TYPES} from '@/types/IReminderPeriodRelativeTo'
 
 export interface FrontendSettings {
+	home_project_id: number | null
+	home_view_id: number | null
 	play_sound_when_done: boolean
 	quick_add_magic_mode: PrefixMode
 	color_schema: BasicColorSchema
@@ -75,6 +77,8 @@ export type UserSettings = Required<Omit<UserGeneralSettings, '$schema' | 'front
 // @/modules/quickAddMagic leaves undefined.
 export function defaultFrontendSettings(): FrontendSettings {
 	return {
+		home_project_id: null,
+		home_view_id: null,
 		play_sound_when_done: true,
 		quick_add_magic_mode: PrefixMode.Default,
 		color_schema: 'auto',

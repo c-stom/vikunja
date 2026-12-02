@@ -40,6 +40,32 @@
 	>
 		<div class="field-group">
 			<FormField
+				v-if="ownAccount"
+				:label="$t('user.settings.general.homeBoard')"
+				layout="two-col"
+			>
+				<ProjectSearch
+					v-model="homeProject"
+					:filter="project => project.id > 0 && project.views.some(view => view.view_kind === 'kanban')"
+				/>
+			</FormField>
+			<FormField
+				v-if="ownAccount && homeProject"
+				:label="$t('user.settings.general.homeBoardView')"
+				layout="two-col"
+			>
+				<FormSelect
+					v-model.number="settings.frontend_settings.home_view_id"
+					:options="homeBoardViews"
+				/>
+			</FormField>
+			<p
+				v-if="ownAccount"
+				class="help"
+			>
+				{{ $t('user.settings.general.homeBoardDescription') }}
+			</p>
+			<FormField
 				:label="$t('user.settings.general.defaultView')"
 				layout="two-col"
 			>
@@ -511,6 +537,17 @@ const {
 } = useAvailableTimezones(settings)
 
 const projectList = useProjects()
+const homeProject = computed({
+	get: () => projectList.projects[settings.value.frontend_settings.home_project_id ?? 0],
+	set(project) {
+		settings.value.frontend_settings.home_project_id = project?.id ?? null
+		settings.value.frontend_settings.home_view_id = project?.views.find(view => view.view_kind === 'kanban')?.id ?? null
+	},
+})
+const homeBoardViews = computed(() => (homeProject.value?.views ?? [])
+	.filter(view => view.view_kind === 'kanban')
+	.map(view => ({value: view.id!, label: view.title ?? t('project.kanban.title')})),
+)
 const defaultProject = computed({
 	get: () => projectList.projects[settings.value.default_project_id],
 	set(l) {

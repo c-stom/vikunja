@@ -18,6 +18,8 @@ import {useBaseStore} from '@/stores/base'
 import {useConfigStore} from '@/stores/config'
 import {loadUserInfo} from '@/router/loadUserInfo'
 import {canLinkAccounts} from '@/helpers/canLinkAccounts'
+import {resolveHomeBoard} from '@/helpers/homeBoard'
+import {refreshProject} from '@/client/queries/projects'
 
 import Login from '@/views/user/Login.vue'
 import Register from '@/views/user/Register.vue'
@@ -692,6 +694,14 @@ router.beforeEach(async (to, from) => {
 		return {
 			hash: to.hash,
 			...newRoute,
+		}
+	}
+
+	if (to.name === 'home' && authStore.authUser && !to.hash && Object.keys(to.query).length === 0) {
+		await loadUserInfo()
+		const board = await resolveHomeBoard(authStore.settings.frontend_settings, refreshProject)
+		if (board) {
+			return board
 		}
 	}
 
