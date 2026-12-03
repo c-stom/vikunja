@@ -36,7 +36,7 @@ import (
 func TestHumaInviteLinkAdmin(t *testing.T) {
 	e, err := setupTestEnv()
 	require.NoError(t, err)
-	license.SetForTests([]license.Feature{license.FeatureAdminPanel, license.FeatureUserInvites})
+	license.ResetForTests()
 	defer license.ResetForTests()
 	admin := promoteToAdmin(t, 1)
 	created := adminReq(t, e, http.MethodPost, "/api/v2/admin/invite-links", admin, `{"name":"welcome","team_ids":[1,8],"skip_email_confirm":true}`)
@@ -79,31 +79,25 @@ func TestHumaInviteLinkAdmin(t *testing.T) {
 }
 
 func TestHumaInviteLinkAdminDenied(t *testing.T) {
-	for _, mode := range []string{"non-admin", "no invites", "no admin panel"} {
-		t.Run(mode, func(t *testing.T) {
-			e, err := setupTestEnv()
-			require.NoError(t, err)
-			license.SetForTests([]license.Feature{license.FeatureAdminPanel, license.FeatureUserInvites})
-			defer license.ResetForTests()
-			admin := promoteToAdmin(t, 1)
-			switch mode {
-			case "non-admin":
-				admin = &user.User{ID: 2, Username: "user2"}
-			case "no invites":
-				license.SetForTests([]license.Feature{license.FeatureAdminPanel})
-			case "no admin panel":
-				license.SetForTests([]license.Feature{license.FeatureUserInvites})
-			}
-			for _, req := range []struct{ method, path, body string }{
-				{http.MethodGet, "/api/v2/admin/invite-links", ""},
-				{http.MethodPost, "/api/v2/admin/invite-links", `{"name":"denied"}`},
-				{http.MethodDelete, "/api/v2/admin/invite-links/1", ""},
-				{http.MethodGet, "/api/v2/admin/teams", ""},
-			} {
-				res := adminReq(t, e, req.method, req.path, admin, req.body)
+	e, err := setupTestEnv()
+	require.NoError(t, err)
+	license.ResetForTests()
+	defer license.ResetForTests()
+	nonAdmin := &user.User{ID: 2, Username: "user2"}
+	for _, req := range []struct{ method, path, body string }{
+		{http.MethodGet, "/api/v2/admin/invite-links", ""},
+		{http.MethodPost, "/api/v2/admin/invite-links", `{"name":"denied"}`},
+		{http.MethodDelete, "/api/v2/admin/invite-links/1", ""},
+		{http.MethodGet, "/api/v2/admin/teams", ""},
+	} {
+		for _, actor := range []*user.User{nil, nonAdmin} {
+			res := adminReq(t, e, req.method, req.path, actor, req.body)
+			if actor == nil {
+				require.Contains(t, []int{http.StatusUnauthorized, http.StatusNotFound}, res.Code, res.Body.String())
+			} else {
 				require.Equal(t, http.StatusNotFound, res.Code, res.Body.String())
 			}
-		})
+		}
 	}
 }
 
@@ -130,9 +124,9 @@ func TestHumaInviteLinkPublic(t *testing.T) {
 	}
 	license.ResetForTests()
 	res = adminReq(t, e, http.MethodPost, "/api/v2/invite-links/check", nil, `{"token":"unlimited"}`)
-	require.Equal(t, http.StatusNotFound, res.Code)
+	require.Equal(t, http.StatusOK, res.Code)
 	res = adminReq(t, e, http.MethodPost, "/api/v2/register", nil, `{"invite_token":"unlimited","username":"invalid-invite","email":"invalid@example.com","password":"12345678"}`)
-	require.Equal(t, http.StatusNotFound, res.Code)
+	require.Equal(t, http.StatusCreated, res.Code)
 }
 
 func TestHumaInviteLinkRegistrationDisabled(t *testing.T) {
@@ -143,7 +137,7 @@ func TestHumaInviteLinkRegistrationDisabled(t *testing.T) {
 	defer config.ServiceEnableRegistration.Set(old)
 	e := echo.New()
 	routes.RegisterRoutes(e)
-	license.SetForTests([]license.Feature{license.FeatureUserInvites})
+	license.ResetForTests()
 	defer license.ResetForTests()
 	body := `{"username":"invite-web","email":"invite-web@example.com","password":"12345678"}`
 	regular := adminReq(t, e, http.MethodPost, "/api/v2/register", nil, body)
@@ -161,12 +155,15 @@ func TestHumaInviteLinkTokenScopes(t *testing.T) {
 	_, err := setupTestEnv()
 	require.NoError(t, err)
 	defer license.ResetForTests()
-	for _, enabled := range []bool{false, true} {
+	for _, licensed := range []bool{false, true} {
 		features := []license.Feature{license.FeatureAdminPanel}
-		if enabled {
+		if licensed {
 			features = append(features, license.FeatureUserInvites)
 		}
-		license.SetForTests(features)
+		license.ResetForTests()
+		if licensed {
+			license.SetForTests(features)
+		}
 		found, existingAdmin := false, false
 		for _, group := range models.GetAPITokenRoutes() {
 			for _, route := range group {
@@ -174,14 +171,14 @@ func TestHumaInviteLinkTokenScopes(t *testing.T) {
 					found = true
 				}
 				if route.Path == "/api/v2/admin/teams" {
-					require.True(t, enabled)
+					require.True(t, license.IsFeatureEnabled(license.FeatureUserInvites))
 				}
 				if route.Path == "/api/v1/admin/users" || route.Path == "/api/v2/admin/users" {
 					existingAdmin = true
 				}
 			}
 		}
-		require.Equal(t, enabled, found)
+		require.True(t, found)
 		require.True(t, existingAdmin)
 	}
 }

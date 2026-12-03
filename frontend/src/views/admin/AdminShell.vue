@@ -20,19 +20,21 @@ useTitle(() => t('admin.title'))
 const configStore = useConfigStore()
 
 const navigationItems = computed(() => [
-	{
-		title: t('navigation.overview'),
-		routeName: 'admin.overview',
-	},
-	{
-		title: t('admin.labels.users'),
-		routeName: 'admin.users',
-		activeRouteNames: ['admin.userSettings'],
-	},
-	{
-		title: t('project.projects'),
-		routeName: 'admin.projects',
-	},
+	...(configStore.isProFeatureEnabled(PRO_FEATURE.ADMIN_PANEL) ? [
+		{
+			title: t('navigation.overview'),
+			routeName: 'admin.overview',
+		},
+		{
+			title: t('admin.labels.users'),
+			routeName: 'admin.users',
+			activeRouteNames: ['admin.userSettings'],
+		},
+		{
+			title: t('project.projects'),
+			routeName: 'admin.projects',
+		},
+	] : []),
 	...(configStore.isProFeatureEnabled(PRO_FEATURE.USER_INVITES) ? [{
 		title: t('admin.inviteLinks.title'),
 		routeName: 'admin.inviteLinks',

@@ -645,7 +645,7 @@ router.beforeEach(async (to, from) => {
 	if (to.meta?.requiresAdminPanel) {
 		// Also awaits config hydration, so the license check doesn't race the empty default.
 		const info = await loadUserInfo()
-		const featureOn = useConfigStore().isProFeatureEnabled(PRO_FEATURE.ADMIN_PANEL)
+		const featureOn = useConfigStore().isProFeatureEnabled(to.meta.requiresUserInvites ? PRO_FEATURE.USER_INVITES : PRO_FEATURE.ADMIN_PANEL)
 		if (!featureOn || !info?.is_admin) {
 			return {name: 'not-found'}
 		}

@@ -82,3 +82,16 @@ func TestDoRequestSucceeds(t *testing.T) {
 	assert.Equal(t, int64(5), resp.MaxUsers)
 	assert.JSONEq(t, `{"license_key":"abc"}`, string(gotBody))
 }
+
+// Admin and invitation management remain available after license state is cleared.
+func TestAdminAndInvitationFeaturesWithoutLicense(t *testing.T) {
+	ResetForTests()
+	defer ResetForTests()
+	require.True(t, IsFeatureEnabled(FeatureUserInvites))
+	require.True(t, IsFeatureEnabled(FeatureAdminPanel))
+	require.False(t, IsFeatureEnabled(FeatureTimeTracking))
+	require.False(t, IsFeatureEnabled(FeatureAuditLogs))
+	require.Equal(t, []Feature{FeatureAdminPanel, FeatureUserInvites}, EnabledProFeatures())
+	SetForTests([]Feature{FeatureUserInvites, FeatureAdminPanel})
+	require.Equal(t, []Feature{FeatureAdminPanel, FeatureUserInvites}, EnabledProFeatures())
+}

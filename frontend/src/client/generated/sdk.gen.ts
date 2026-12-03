@@ -21,7 +21,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 /**
  * List invite links
  *
- * Requires an instance admin and the admin_panel and user_invites features. Secret tokens are never returned.
+ * Requires an instance admin. Invitation links are available without a license in this fork. Secret tokens are never returned.
  */
 export const adminInviteLinksList = <ThrowOnError extends boolean = true>(options?: Options<AdminInviteLinksListData, ThrowOnError>): RequestResult<AdminInviteLinksListResponses, AdminInviteLinksListErrors, ThrowOnError> => (options?.client ?? client).get<AdminInviteLinksListResponses, AdminInviteLinksListErrors, ThrowOnError>({
     security: [{
@@ -40,7 +40,7 @@ export const adminInviteLinksList = <ThrowOnError extends boolean = true>(option
 /**
  * Create an invite link
  *
- * Requires an instance admin and both licensed features. Returns the secret token once. Invitees can register even when public registration is disabled.
+ * Requires an instance admin. Returns the secret token once. Invitees can register even when public registration is disabled.
  */
 export const adminInviteLinksCreate = <ThrowOnError extends boolean = true>(options: Options<AdminInviteLinksCreateData, ThrowOnError>): RequestResult<AdminInviteLinksCreateResponses, AdminInviteLinksCreateErrors, ThrowOnError> => (options.client ?? client).post<AdminInviteLinksCreateResponses, AdminInviteLinksCreateErrors, ThrowOnError>({
     security: [{
@@ -63,7 +63,7 @@ export const adminInviteLinksCreate = <ThrowOnError extends boolean = true>(opti
 /**
  * Delete an invite link
  *
- * Requires an instance admin and both licensed features. Prevents further use without affecting users who already registered.
+ * Requires an instance admin. Prevents further use without affecting users who already registered.
  */
 export const adminInviteLinksDelete = <ThrowOnError extends boolean = true>(options: Options<AdminInviteLinksDeleteData, ThrowOnError>): RequestResult<AdminInviteLinksDeleteResponses, AdminInviteLinksDeleteErrors, ThrowOnError> => (options.client ?? client).delete<AdminInviteLinksDeleteResponses, AdminInviteLinksDeleteErrors, ThrowOnError>({
     security: [{
@@ -143,7 +143,7 @@ export const adminProjectsPatchOwner = <ThrowOnError extends boolean = true>(opt
 /**
  * List local teams for invitations
  *
- * Includes teams the admin does not belong to. Excludes externally managed teams. Requires admin_panel and user_invites.
+ * Includes teams the admin does not belong to. Excludes externally managed teams. Requires an instance admin.
  */
 export const adminTeamsList = <ThrowOnError extends boolean = true>(options?: Options<AdminTeamsListData, ThrowOnError>): RequestResult<AdminTeamsListResponses, AdminTeamsListErrors, ThrowOnError> => (options?.client ?? client).get<AdminTeamsListResponses, AdminTeamsListErrors, ThrowOnError>({
     security: [{
@@ -587,7 +587,7 @@ export const info = <ThrowOnError extends boolean = true>(options?: Options<Info
 /**
  * Check an invitation
  *
- * Available without authentication, even when public registration is disabled. Invalid, expired, exhausted and unlicensed links all return 404.
+ * Available without authentication, even when public registration is disabled. Invalid, expired and exhausted links all return 404.
  */
 export const inviteLinksCheck = <ThrowOnError extends boolean = true>(options: Options<InviteLinksCheckData, ThrowOnError>): RequestResult<InviteLinksCheckResponses, InviteLinksCheckErrors, ThrowOnError> => (options.client ?? client).post<InviteLinksCheckResponses, InviteLinksCheckErrors, ThrowOnError>({
     url: '/invite-links/check',

@@ -5,7 +5,7 @@ export type ProjectViewSettings = Record<number, number>
 
 const SETTINGS_KEY_PROJECT_VIEW = 'projectView'
 
-export function getDefaultProjectView(views: readonly ProjectView[], preferredKind: DefaultProjectViewKind | undefined) {
+export function getDefaultProjectView(views: readonly ProjectView[], preferredKind: DefaultProjectViewKind = DEFAULT_PROJECT_VIEW_SETTINGS.KANBAN) {
 	return (preferredKind !== DEFAULT_PROJECT_VIEW_SETTINGS.FIRST
 		? views.find(view => view.view_kind === preferredKind)
 		: undefined) ?? views[0]

@@ -84,7 +84,7 @@ export function defaultFrontendSettings(): FrontendSettings {
 		color_schema: 'auto',
 		allow_icon_changes: true,
 		filter_id_used_on_overview: null,
-		default_view: DEFAULT_PROJECT_VIEW_SETTINGS.FIRST,
+		default_view: DEFAULT_PROJECT_VIEW_SETTINGS.KANBAN,
 		minimum_priority: PRIORITIES.MEDIUM,
 		date_display: DATE_DISPLAY.RELATIVE,
 		time_format: TIME_FORMAT.HOURS_24,

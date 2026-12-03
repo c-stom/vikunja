@@ -201,7 +201,7 @@ func TestGetAPITokenRoutes_LicenseFilter(t *testing.T) {
 		routes := GetAPITokenRoutes()
 
 		assert.Contains(t, routes, "labels")
-		assert.NotContains(t, routes, "admin")
+		assert.Contains(t, routes, "admin")
 		assert.NotContains(t, routes, "time_entries")
 		require.Contains(t, routes, "tasks")
 		assert.Contains(t, routes["tasks"], "read_all")

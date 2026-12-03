@@ -42,7 +42,7 @@ func RegisterPublicInviteLinkRoutes(api huma.API) {
 	if !config.AuthLocalEnabled.GetBool() {
 		return
 	}
-	Register(api, huma.Operation{OperationID: "invite-links-check", Summary: "Check an invitation", Description: "Available without authentication, even when public registration is disabled. Invalid, expired, exhausted and unlicensed links all return 404.", Method: http.MethodPost, Path: "/invite-links/check", DefaultStatus: http.StatusOK, Tags: []string{"auth"}, Security: publicSecurity}, inviteLinksCheck)
+	Register(api, huma.Operation{OperationID: "invite-links-check", Summary: "Check an invitation", Description: "Available without authentication, even when public registration is disabled. Invalid, expired and exhausted links all return 404.", Method: http.MethodPost, Path: "/invite-links/check", DefaultStatus: http.StatusOK, Tags: []string{"auth"}, Security: publicSecurity}, inviteLinksCheck)
 }
 
 func inviteLinksCheck(_ context.Context, in *struct {

@@ -125,7 +125,7 @@
       "updateEmailNew": "Новый email адрес",
       "general": {
         "homeBoard": "Доска при открытии приложения",
-        "homeBoardView": "Канбан-доска",
+        "homeBoardView": "Доска",
         "homeBoardDescription": "Эта доска будет открываться при входе в Vikunja. Очистите поле проекта, чтобы вернуть обзор задач. Прямые ссылки на задачи продолжат работать.",
         "title": "Основные настройки",
         "name": "Моё имя",
@@ -137,7 +137,7 @@
         "discoverableByEmail": "Разрешить другим пользователям добавлять меня в состав команд или проектов при поиске моего полного email",
         "playSoundWhenDone": "Проигрывать звук, когда задача помечается завершённой",
         "allowIconChanges": "Показывать специальные логотипы в определённое время",
-        "alwaysShowBucketTaskCount": "Всегда показывать количество задач в колонках Канбана",
+        "alwaysShowBucketTaskCount": "Всегда показывать количество задач в колонках доски",
         "defaultTaskRelationType": "Тип связанной задачи по умолчанию",
         "weekStart": "Первый день недели",
         "weekStartSunday": "Воскресенье",
@@ -493,7 +493,7 @@
       "sortBy": "Сортировать по столбцу {column}"
     },
     "kanban": {
-      "title": "Канбан",
+      "title": "Доска",
       "limit": "Лимит: {limit}",
       "doneBucket": "Колонка завершённых",
       "doneBucketHint": "Все задачи, помещённые в эту колонку, автоматически отмечаются как завершённые.",
@@ -1061,7 +1061,7 @@
       "updateSuccess": "Задача сохранена.",
       "duplicateSuccess": "Задача продублирована.",
       "noBucket": "Нет колонки",
-      "bucketSelectLabel": "Канбан-колонка: {bucket}",
+      "bucketSelectLabel": "Колонка доски: {bucket}",
       "bucketChangedSuccess": "Колонка задачи была успешно изменена.",
       "belongsToProject": "Задача принадлежит проекту «{project}»",
       "back": "Вернуться к проекту",
@@ -1348,7 +1348,7 @@
       "title": "Просмотр проекта",
       "switchToListView": "Переключиться на список",
       "switchToGanttView": "Переключиться на гант",
-      "switchToKanbanView": "Переключиться на канбан",
+      "switchToKanbanView": "Переключиться на доску",
       "switchToTableView": "Переключиться на таблицу"
     },
     "navigation": {

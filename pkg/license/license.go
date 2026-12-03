@@ -273,15 +273,12 @@ func CurrentInfo() Info {
 	return info
 }
 
-// EnabledProFeatures returns enabled features (empty slice in free mode); Feature values marshal to their JSON string key.
+// EnabledProFeatures returns available features, including admin and invitation features enabled in this fork.
 func EnabledProFeatures() []Feature {
 	st := loadState()
-	if !st.Licensed {
-		return []Feature{}
-	}
-	out := make([]Feature, 0, len(st.Features))
+	out := []Feature{FeatureAdminPanel, FeatureUserInvites}
 	for f, on := range st.Features {
-		if !on {
+		if !st.Licensed || !on || f == FeatureUserInvites || f == FeatureAdminPanel {
 			continue
 		}
 		out = append(out, f)
@@ -294,6 +291,10 @@ func EnabledProFeatures() []Feature {
 
 // IsFeatureEnabled returns whether a specific licensed feature is enabled.
 func IsFeatureEnabled(feature Feature) bool {
+	// This educational fork makes admin management and invitation links available without a license.
+	if feature == FeatureUserInvites || feature == FeatureAdminPanel {
+		return true
+	}
 	st := loadState()
 	if !st.Licensed {
 		return false

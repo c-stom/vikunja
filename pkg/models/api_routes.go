@@ -452,7 +452,7 @@ func addNonCRUDRoute(group, subkey string, route echo.RouteInfo) {
 func licenseFeaturesForRoute(path string) []license.Feature {
 	switch {
 	case strings.HasPrefix(path, "/api/v2/admin/invite-links"), path == "/api/v2/admin/teams":
-		return []license.Feature{license.FeatureAdminPanel, license.FeatureUserInvites}
+		return []license.Feature{license.FeatureUserInvites}
 	case strings.HasPrefix(path, "/api/v1/admin/"), strings.HasPrefix(path, "/api/v2/admin/"):
 		return []license.Feature{license.FeatureAdminPanel}
 	case strings.Contains(path, "/time-entries"):

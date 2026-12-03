@@ -454,14 +454,18 @@ var v2SessionRenewalPaths = unauthenticatedPathSet(
 
 const v2AdminPathPrefix = "/api/v2/admin"
 
+func isV2InvitationPath(p string) bool {
+	return p == v2AdminPathPrefix+"/teams" || p == v2AdminPathPrefix+"/invite-links" || strings.HasPrefix(p, v2AdminPathPrefix+"/invite-links/")
+}
+
 // gateV2AdminRoutes reuses v1's RequireFeature/RequireInstanceAdmin gate, both
 // of which 404 on failure.
 func gateV2AdminRoutes() echo.MiddlewareFunc {
-	feature := RequireFeature(license.FeatureAdminPanel)
+	feature := pathScoped(func(p string) bool {
+		return !isV2InvitationPath(p)
+	}, RequireFeature(license.FeatureAdminPanel))
 	admin := RequireInstanceAdmin()
-	invites := pathScoped(func(p string) bool {
-		return p == v2AdminPathPrefix+"/teams" || p == v2AdminPathPrefix+"/invite-links" || strings.HasPrefix(p, v2AdminPathPrefix+"/invite-links/")
-	}, RequireFeature(license.FeatureUserInvites))
+	invites := pathScoped(isV2InvitationPath, RequireFeature(license.FeatureUserInvites))
 	return pathScoped(
 		func(p string) bool { return strings.HasPrefix(p, v2AdminPathPrefix) },
 		func(next echo.HandlerFunc) echo.HandlerFunc { return feature(admin(invites(next))) },

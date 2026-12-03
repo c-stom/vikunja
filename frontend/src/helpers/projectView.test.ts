@@ -15,6 +15,14 @@ const views = [
 ] satisfies ProjectView[]
 
 describe('getDefaultProjectView', () => {
+	it('defaults to the board when no preference is configured', () => {
+		expect(getDefaultProjectView(views, undefined)).toBe(views[1])
+	})
+
+	it('falls back to the first view when no board exists', () => {
+		expect(getDefaultProjectView([views[0]], undefined)).toBe(views[0])
+	})
+
 	it('uses the first view when configured', () => {
 		expect(getDefaultProjectView(views, 'first')).toBe(views[0])
 	})

@@ -125,9 +125,9 @@ var userSetAdminCmd = &cobra.Command{
 		initialize.FullInit()
 	},
 	Run: func(_ *cobra.Command, args []string) {
-		// Refuse on a free instance; the is_admin bypass is gated by the admin-panel entitlement everywhere else.
-		if !license.IsFeatureEnabled(license.FeatureAdminPanel) {
-			log.Fatalf("The admin-panel license feature is not active; refusing to change the is_admin flag.")
+		// Invitation management also needs an instance admin in this fork.
+		if !license.IsFeatureEnabled(license.FeatureAdminPanel) && !license.IsFeatureEnabled(license.FeatureUserInvites) {
+			log.Fatalf("Neither admin-panel nor invitation management is active; refusing to change the is_admin flag.")
 		}
 
 		s := db.NewSession()

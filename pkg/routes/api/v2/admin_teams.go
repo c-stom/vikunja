@@ -32,7 +32,7 @@ type adminTeamListBody struct {
 func init() { AddRouteRegistrar(RegisterAdminTeamRoutes) }
 
 func RegisterAdminTeamRoutes(api huma.API) {
-	Register(api, huma.Operation{OperationID: "admin-teams-list", Summary: "List local teams for invitations", Description: "Includes teams the admin does not belong to. Excludes externally managed teams. Requires admin_panel and user_invites.", Method: http.MethodGet, Path: "/admin/teams", Tags: []string{"admin"}}, adminTeamsList)
+	Register(api, huma.Operation{OperationID: "admin-teams-list", Summary: "List local teams for invitations", Description: "Includes teams the admin does not belong to. Excludes externally managed teams. Requires an instance admin.", Method: http.MethodGet, Path: "/admin/teams", Tags: []string{"admin"}}, adminTeamsList)
 }
 
 func adminTeamsList(_ context.Context, in *ListParams) (*adminTeamListBody, error) {

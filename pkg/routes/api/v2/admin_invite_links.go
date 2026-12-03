@@ -33,9 +33,9 @@ type inviteLinkListBody struct {
 func init() { AddRouteRegistrar(RegisterAdminInviteLinkRoutes) }
 
 func RegisterAdminInviteLinkRoutes(api huma.API) {
-	Register(api, huma.Operation{OperationID: "admin-invite-links-list", Summary: "List invite links", Description: "Requires an instance admin and the admin_panel and user_invites features. Secret tokens are never returned.", Method: http.MethodGet, Path: "/admin/invite-links", Tags: []string{"admin"}}, adminInviteLinksList)
-	Register(api, huma.Operation{OperationID: "admin-invite-links-create", Summary: "Create an invite link", Description: "Requires an instance admin and both licensed features. Returns the secret token once. Invitees can register even when public registration is disabled.", Method: http.MethodPost, Path: "/admin/invite-links", Tags: []string{"admin"}}, adminInviteLinksCreate)
-	Register(api, huma.Operation{OperationID: "admin-invite-links-delete", Summary: "Delete an invite link", Description: "Requires an instance admin and both licensed features. Prevents further use without affecting users who already registered.", Method: http.MethodDelete, Path: "/admin/invite-links/{id}", Tags: []string{"admin"}}, adminInviteLinksDelete)
+	Register(api, huma.Operation{OperationID: "admin-invite-links-list", Summary: "List invite links", Description: "Requires an instance admin. Invitation links are available without a license in this fork. Secret tokens are never returned.", Method: http.MethodGet, Path: "/admin/invite-links", Tags: []string{"admin"}}, adminInviteLinksList)
+	Register(api, huma.Operation{OperationID: "admin-invite-links-create", Summary: "Create an invite link", Description: "Requires an instance admin. Returns the secret token once. Invitees can register even when public registration is disabled.", Method: http.MethodPost, Path: "/admin/invite-links", Tags: []string{"admin"}}, adminInviteLinksCreate)
+	Register(api, huma.Operation{OperationID: "admin-invite-links-delete", Summary: "Delete an invite link", Description: "Requires an instance admin. Prevents further use without affecting users who already registered.", Method: http.MethodDelete, Path: "/admin/invite-links/{id}", Tags: []string{"admin"}}, adminInviteLinksDelete)
 }
 
 func adminInviteLinksList(_ context.Context, in *ListParams) (*inviteLinkListBody, error) {

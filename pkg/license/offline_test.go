@@ -193,7 +193,7 @@ func TestInitOffline(t *testing.T) {
 		initOfflineForTest(t, signer.sign(t, o))
 
 		assert.False(t, CurrentInfo().Licensed)
-		assert.False(t, IsFeatureEnabled(FeatureAdminPanel))
+		assert.True(t, IsFeatureEnabled(FeatureAdminPanel))
 	})
 }
 
@@ -203,7 +203,8 @@ func TestOfflineBackgroundLoopDegradesOnExpiry(t *testing.T) {
 
 	offlineBackgroundLoop(time.Now().Add(-time.Second), make(chan struct{}))
 
-	assert.False(t, IsFeatureEnabled(FeatureAdminPanel))
+	assert.True(t, IsFeatureEnabled(FeatureAdminPanel))
+	assert.False(t, CurrentInfo().Licensed)
 }
 
 func TestInstanceID(t *testing.T) {

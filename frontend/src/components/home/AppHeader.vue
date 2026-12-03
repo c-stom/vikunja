@@ -96,8 +96,8 @@
 					{{ $t('user.settings.title') }}
 				</DropdownItem>
 				<DropdownItem
-					v-if="adminPanelEnabled && authStore.info?.is_admin"
-					:to="{ name: 'admin.overview' }"
+					v-if="(adminPanelEnabled || invitationsEnabled) && authStore.info?.is_admin"
+					:to="{ name: adminPanelEnabled ? 'admin.overview' : 'admin.inviteLinks' }"
 				>
 					{{ $t('admin.title') }}
 				</DropdownItem>
@@ -172,6 +172,7 @@ const authStore = useAuthStore()
 
 const configStore = useConfigStore()
 const legalLinks = useLegalLinks()
+const invitationsEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEATURE.USER_INVITES))
 const adminPanelEnabled = computed(() => configStore.isProFeatureEnabled(PRO_FEATURE.ADMIN_PANEL))
 </script>
 

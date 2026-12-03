@@ -64,7 +64,7 @@ func adminReq(t *testing.T, e *echo.Echo, method, path string, u *user.User, bod
 	return res
 }
 
-func TestAdmin_GateUnlicensed(t *testing.T) {
+func TestAdmin_AvailableWithoutLicense(t *testing.T) {
 	e, err := setupTestEnv()
 	require.NoError(t, err)
 	license.ResetForTests()
@@ -72,10 +72,10 @@ func TestAdmin_GateUnlicensed(t *testing.T) {
 	admin := promoteToAdmin(t, 1)
 
 	res := adminReq(t, e, http.MethodGet, "/api/v1/admin/overview", admin, "")
-	assert.Equal(t, http.StatusNotFound, res.Code)
+	assert.Equal(t, http.StatusOK, res.Code)
 }
 
-func TestAdmin_GateUnlicensedV2(t *testing.T) {
+func TestAdmin_AvailableWithoutLicenseV2(t *testing.T) {
 	e, err := setupTestEnv()
 	require.NoError(t, err)
 	license.ResetForTests()
@@ -83,7 +83,7 @@ func TestAdmin_GateUnlicensedV2(t *testing.T) {
 	admin := promoteToAdmin(t, 1)
 
 	res := adminReq(t, e, http.MethodGet, "/api/v2/admin/overview", admin, "")
-	assert.Equal(t, http.StatusNotFound, res.Code)
+	assert.Equal(t, http.StatusOK, res.Code)
 }
 
 func TestAdmin_GateNonAdmin(t *testing.T) {
@@ -514,8 +514,8 @@ func TestAdmin_CreateUser(t *testing.T) {
 	})
 }
 
-// Without the admin-panel license the endpoint must 404 so unlicensed instances cannot mint admins.
-func TestAdmin_CreateUser_LicenseInactive(t *testing.T) {
+// Instance admins can create users without a license in this fork.
+func TestAdmin_CreateUser_WithoutLicense(t *testing.T) {
 	e, err := setupTestEnv()
 	require.NoError(t, err)
 	license.ResetForTests()
@@ -524,7 +524,7 @@ func TestAdmin_CreateUser_LicenseInactive(t *testing.T) {
 
 	body := `{"username":"unlicensed-create","password":"averyl0ngpassword","email":"unlicensed-create@example.com"}`
 	res := adminReq(t, e, http.MethodPost, "/api/v1/admin/users", admin, body)
-	assert.Equal(t, http.StatusNotFound, res.Code)
+	assert.Equal(t, http.StatusOK, res.Code)
 }
 
 func TestAdmin_ReassignProjectOwner(t *testing.T) {
